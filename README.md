@@ -48,7 +48,7 @@ fix/2-redis-connection
 docs/3-update-readme
 ```
 
-Squash and merge로 통일
+Allow merge commits 로 통일
 
 ## 기술 스택
 

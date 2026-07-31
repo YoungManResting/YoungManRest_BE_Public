@@ -1,6 +1,56 @@
 # YoungManRest BE
 
-YoungManRest 백엔드 서버입니다.
+## Git Convention
+
+### Commit Convention
+
+커밋 메시지는 다음 형식을 사용합니다.
+
+```text
+<type>: <description>
+```
+
+| Type | 설명 |
+| --- | --- |
+| `feat` | 새로운 기능 추가 |
+| `fix` | 버그 수정 |
+| `refactor` | 기능 변경 없는 코드 구조 개선 |
+| `test` | 테스트 코드 추가 또는 수정 |
+| `docs` | 문서 추가 또는 수정 |
+| `chore` | 설정, 패키지 구조 등 기타 작업 |
+| `build` | 빌드 및 의존성 설정 변경 |
+| `ci` | CI/CD 설정 변경 |
+
+설명은 영문 대문자로 시작하고 변경 내용을 간결하게 작성합니다.
+
+```text
+feat: Implement study group creation
+fix: Handle expired group invitation
+docs: Add project setup guide
+```
+
+### Branch Convention
+
+- `main`: 배포 가능한 안정 버전
+- `dev`: 다음 배포를 위한 개발 버전
+
+작업 브랜치는 `dev`에서 생성하고 다음 형식을 사용합니다.
+
+```text
+<type>/<issue-number>-<description>
+```
+
+브랜치 타입은 `feat`, `fix`, `refactor`, `chore`, `docs`를 사용하며 설명은 영문 소문자와 하이픈으로 작성합니다.
+
+```text
+feat/1-create-study-group
+fix/2-redis-connection
+docs/3-update-readme
+```
+
+Squash and merge로 통일
+
+## 기술 스택
 
 - Java 21
 - Spring Boot 3.5.6
@@ -108,4 +158,3 @@ STS에서 프로젝트를 우클릭하고 `Run As > JUnit Test`를 선택합니�
 - `FlywayMigrationTest`: 모든 마이그레이션 적용 여부 검증
 
 Testcontainers와 로컬 Docker API 버전이 충돌하는 환경에서는 `src/test/resources/docker-java.properties`의 호환 API 버전을 확인합니다.
-

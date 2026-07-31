@@ -35,3 +35,19 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Environment and local configuration ###
+src/main/resources/application.yml
+src/test/resources/application-test.yml
+
+### Testcontainers ###
+.testcontainers.properties
+
+### Logs ###
+*.log
+logs/
+
+### Operating system ###
+.DS_Store
+Thumbs.db
+Desktop.ini

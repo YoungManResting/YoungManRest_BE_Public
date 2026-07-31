@@ -1,0 +1,90 @@
+package com.rest.server.domain.studygroup.entity;
+
+import static jakarta.persistence.FetchType.LAZY;
+
+import java.time.Instant;
+import java.util.Objects;
+
+import com.rest.server.global.entity.BaseEntity;
+import com.rest.server.domain.user.entity.User;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@Entity
+@Table(name = "study_group_member")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class StudyGroupMember extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "study_group_member_id")
+    private Long id;
+
+    @ManyToOne(fetch = LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = LAZY, optional = false)
+    @JoinColumn(name = "study_group_id", nullable = false)
+    private StudyGroup studyGroup;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private StudyGroupRole role;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private StudyGroupMemberStatus status;
+
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    @Column(name = "joined_at")
+    private Instant joinedAt;
+
+    @Builder
+    private StudyGroupMember(
+            User user,
+            StudyGroup studyGroup,
+            StudyGroupRole role,
+            StudyGroupMemberStatus status,
+            Instant expiresAt,
+            Instant joinedAt) {
+        this.user = Objects.requireNonNull(user);
+        this.studyGroup = Objects.requireNonNull(studyGroup);
+        this.role = Objects.requireNonNull(role);
+        this.status = Objects.requireNonNull(status);
+        this.expiresAt = expiresAt;
+        this.joinedAt = joinedAt;
+    }
+
+    public static StudyGroupMember create(
+            User user,
+            StudyGroup studyGroup,
+            StudyGroupRole role,
+            StudyGroupMemberStatus status,
+            Instant expiresAt,
+            Instant joinedAt) {
+        return StudyGroupMember.builder()
+                .user(user)
+                .studyGroup(studyGroup)
+                .role(role)
+                .status(status)
+                .expiresAt(expiresAt)
+                .joinedAt(joinedAt)
+                .build();
+    }
+}

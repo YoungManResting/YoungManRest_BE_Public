@@ -1,4 +1,4 @@
-package com.rest.server.common.support;
+package com.rest.server.global.support;
 
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
-import com.rest.server.common.config.TestJpaAuditingConfig;
 import com.rest.server.global.config.QueryDslConfig;
+import com.rest.server.global.config.TestJpaAuditingConfig;
 
 @DataJpaTest
 @ActiveProfiles("test")

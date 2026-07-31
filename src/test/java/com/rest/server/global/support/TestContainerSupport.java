@@ -1,4 +1,4 @@
-package com.rest.server.common.support;
+package com.rest.server.global.support;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;

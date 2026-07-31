@@ -1,4 +1,4 @@
-package com.rest.server.common.config;
+package com.rest.server.global.config;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;

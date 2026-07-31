@@ -9,11 +9,12 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 
 import com.rest.server.common.config.TestJpaAuditingConfig;
+import com.rest.server.global.config.QueryDslConfig;
 
 @DataJpaTest
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TestJpaAuditingConfig.class})
+@Import({TestJpaAuditingConfig.class, QueryDslConfig.class})
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class DataJpaSupport extends TestContainerSupport {
 

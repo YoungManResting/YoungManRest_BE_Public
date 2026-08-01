@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.util.Objects;
 
 import com.rest.server.global.entity.BaseEntity;
+import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
+import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

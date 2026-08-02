@@ -114,6 +114,37 @@ STS에서 다음 순서로 프로젝트를 가져옵니다.
 CREATE DATABASE youngmanrest;
 ```
 
+Docker로 실행하는 경우에는 아래 명령으로 PostgreSQL과 Redis를 실행할 수 있습니다.
+
+```bash
+docker run -d --name rested-postgres --restart unless-stopped \
+  -e POSTGRES_DB=youngmanrest \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 5432:5432 \
+  -v rested-postgres-data:/var/lib/postgresql/data \
+  postgres:17-alpine
+
+docker run -d --name rested-redis --restart unless-stopped \
+  -p 6379:6379 \
+  -v rested-redis-data:/data \
+  redis:7-alpine redis-server --appendonly yes
+```
+
+### 팀 로컬 접속 설정
+
+공통 설정은 `src/main/resources/application.yml`에 관리합니다. 각 개발자는
+`application-local.yml.example`을 `application-local.yml`로 복사한 뒤 본인의
+로컬 접속 정보를 입력합니다. `application-local.yml`은 Git에 포함되지 않습니다.
+
+```bash
+cp src/main/resources/application-local.yml.example \
+  src/main/resources/application-local.yml
+```
+
+기본 프로필은 `local`이므로 별도 옵션 없이 `./gradlew bootRun`으로 실행할 수 있습니다.
+다른 프로필을 실행할 때는 `SPRING_PROFILES_ACTIVE=<profile>` 환경 변수를 지정합니다.
+
 애플리케이션 시작 시 Flyway가 `src/main/resources/db/migration`의 마이그레이션을 순서대로 적용합니다. 이미 적용된 마이그레이션 파일은 수정하지 않고, 스키마 변경 시 다음 버전 파일을 추가합니다.
 
 ```text

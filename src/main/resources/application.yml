@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: youngman-rest-be
+  profiles:
+    default: local
+  flyway:
+    enabled: true

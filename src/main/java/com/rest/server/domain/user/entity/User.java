@@ -37,8 +37,26 @@ public class User extends BaseEntity {
     @Column(name = "github_avatar_url", length = 500)
     private String githubAvatarUrl;
 
-    @Column(name = "github_default_url", length = 500)
-    private String githubDefaultUrl;
+    @Column(name = "github_email", length = 320)
+    private String githubEmail;
+
+    @Column(name = "github_installation_id")
+    private Long githubInstallationId;
+
+    @Column(name = "repository_id")
+    private Long repositoryId;
+
+    @Column(name = "repository_name", length = 100)
+    private String repositoryName;
+
+    @Column(name = "repository_url", length = 500)
+    private String repositoryUrl;
+
+    @Column(name = "repository_visibility", length = 20)
+    private String repositoryVisibility;
+
+    @Column(name = "repository_default_branch", length = 255)
+    private String repositoryDefaultBranch;
 
     @Column(name = "ads_enabled")
     private Boolean adsEnabled;
@@ -55,12 +73,12 @@ public class User extends BaseEntity {
             Long githubUserId,
             String githubLogin,
             String githubAvatarUrl,
-            String githubDefaultUrl) {
+            String githubEmail) {
         this.nickname = nickname;
         this.githubUserId = githubUserId;
         this.githubLogin = githubLogin;
         this.githubAvatarUrl = githubAvatarUrl;
-        this.githubDefaultUrl = githubDefaultUrl;
+        this.githubEmail = githubEmail;
         this.adsEnabled = Boolean.FALSE;
     }
 
@@ -69,13 +87,49 @@ public class User extends BaseEntity {
             Long githubUserId,
             String githubLogin,
             String githubAvatarUrl,
-            String githubDefaultUrl) {
+            String githubEmail) {
         return User.builder()
                 .nickname(nickname)
                 .githubUserId(githubUserId)
                 .githubLogin(githubLogin)
                 .githubAvatarUrl(githubAvatarUrl)
-                .githubDefaultUrl(githubDefaultUrl)
+                .githubEmail(githubEmail)
                 .build();
+    }
+
+    public void updateGitHubProfile(
+            String githubLogin,
+            String githubAvatarUrl,
+            String githubEmail,
+            Long githubInstallationId) {
+        this.githubLogin = githubLogin;
+        this.githubAvatarUrl = githubAvatarUrl;
+        this.githubEmail = githubEmail;
+        this.githubInstallationId = githubInstallationId;
+        this.lastLoginAt = Instant.now();
+    }
+
+    public void updateGitHubInstallationId(Long githubInstallationId) {
+        this.githubInstallationId = githubInstallationId;
+    }
+
+    public void completeOnboarding(
+            String nickname,
+            Long repositoryId,
+            String repositoryName,
+            String repositoryUrl,
+            String repositoryVisibility,
+            String repositoryDefaultBranch) {
+        this.nickname = nickname;
+        this.repositoryId = repositoryId;
+        this.repositoryName = repositoryName;
+        this.repositoryUrl = repositoryUrl;
+        this.repositoryVisibility = repositoryVisibility;
+        this.repositoryDefaultBranch = repositoryDefaultBranch;
+        this.onboardingCompletedAt = Instant.now();
+    }
+
+    public boolean hasCompletedOnboarding() {
+        return onboardingCompletedAt != null && repositoryId != null;
     }
 }

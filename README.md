@@ -70,6 +70,17 @@ Allow merge commits 로 통일
 - 공통 API 예외 응답 및 전역 예외 처리
 - Redis 연결 정보 외부 설정
 
+## 인증 API
+
+- GitHub 로그인 시작: `GET /api/auth/github`
+- 현재 로그인 사용자 조회: `GET /api/users/me`
+- 로그아웃: `POST /api/auth/logout`
+
+인증은 서버 세션 쿠키로 관리합니다. 상태를 바꾸는 요청은 CSRF 보호를 적용하며,
+프론트엔드는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 전송합니다. 로그아웃은
+Spring Security의 표준 로그아웃 처리로 세션과 GitHub OAuth2 인가 클라이언트를 제거한 뒤
+`204 No Content`를 반환합니다.
+
 ## STS 실행 준비
 
 ### 1. 필수 프로그램

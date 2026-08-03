@@ -5,3 +5,36 @@ spring:
     default: local
   flyway:
     enabled: true
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID:local-github-client-id}
+            client-secret: ${GITHUB_CLIENT_SECRET:local-github-client-secret}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/auth/github/callback}
+            scope: ""
+        provider:
+          github:
+            authorization-uri: https://github.com/login/oauth/authorize
+            token-uri: https://github.com/login/oauth/access_token
+            user-info-uri: https://api.github.com/user
+            user-name-attribute: id
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:3010}
+  backend-url: ${BACKEND_URL:http://localhost:8080}
+  github:
+    api-base-url: https://api.github.com
+    install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}

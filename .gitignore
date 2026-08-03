@@ -38,6 +38,7 @@ out/
 
 ### Environment and local configuration ###
 src/main/resources/application-local.yml
+.secrets/
 src/test/resources/application-test.yml
 
 ### Testcontainers ###

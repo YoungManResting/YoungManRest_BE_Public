@@ -11,3 +11,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+# GitHub App secrets must stay in this ignored file or your shell environment.
+app:
+  frontend-url: http://localhost:3010
+  backend-url: http://localhost:8080
+  github:
+    install-url: https://github.com/apps/youngmanresting-dev/installations/new

@@ -1,9 +1,9 @@
-package com.rest.server.domain.auth.application;
+package com.rest.server.domain.auth.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.rest.server.domain.github.application.GitHubApiClient;
+import com.rest.server.domain.github.service.GitHubApiClient;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
 

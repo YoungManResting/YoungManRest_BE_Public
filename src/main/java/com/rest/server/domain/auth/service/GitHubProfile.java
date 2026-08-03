@@ -1,4 +1,4 @@
-package com.rest.server.domain.auth.application;
+package com.rest.server.domain.auth.service;
 
 public record GitHubProfile(
         Long id,

@@ -1,4 +1,4 @@
-package com.rest.server.domain.user.api;
+package com.rest.server.domain.user.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

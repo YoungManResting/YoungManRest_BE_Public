@@ -1,4 +1,4 @@
-package com.rest.server.domain.auth.config;
+package com.rest.server.global.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +36,10 @@ public class GitHubClientRegistrationConfig {
         return new InMemoryClientRegistrationRepository(github);
     }
 
+    /**
+     * authorization base URI 는 Spring Security 표준 경로를 유지한다.
+     * `/api/auth` 로 옮기면 `/api/auth/csrf` 같은 형제 엔드포인트를 registrationId 로 해석해 실패한다.
+     */
     @Bean
     public OAuth2AuthorizationRequestResolver githubAuthorizationRequestResolver(
             ClientRegistrationRepository clientRegistrationRepository) {

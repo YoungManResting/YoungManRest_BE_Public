@@ -1,4 +1,4 @@
-package com.rest.server.domain.github.application;
+package com.rest.server.domain.github.service;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -10,11 +10,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import com.rest.server.domain.github.application.GitHubApiClient.CreatedRepository;
-import com.rest.server.domain.user.api.OnboardingRequest;
-import com.rest.server.domain.user.api.OnboardingStartResponse;
+import com.rest.server.domain.github.service.GitHubApiClient.CreatedRepository;
+import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.user.dto.request.OnboardingRequest;
+import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.global.exception.GithubErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpSession;

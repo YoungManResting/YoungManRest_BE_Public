@@ -1,4 +1,4 @@
-package com.rest.server.domain.github.application;
+package com.rest.server.domain.github.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;

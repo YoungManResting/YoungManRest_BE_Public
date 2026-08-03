@@ -1,4 +1,4 @@
-package com.rest.server.domain.user.application;
+package com.rest.server.domain.user.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,11 +10,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.rest.server.domain.github.application.GitHubInstallationService;
-import com.rest.server.domain.github.application.GitHubInstallationService.PendingOnboarding;
-import com.rest.server.domain.user.api.CurrentUserResponse;
-import com.rest.server.domain.user.api.OnboardingRequest;
-import com.rest.server.domain.user.api.OnboardingStartResponse;
+import com.rest.server.domain.github.service.GitHubInstallationService;
+import com.rest.server.domain.github.service.GitHubInstallationService.PendingOnboarding;
+import com.rest.server.domain.user.dto.request.OnboardingRequest;
+import com.rest.server.domain.user.dto.response.CurrentUserResponse;
+import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
 

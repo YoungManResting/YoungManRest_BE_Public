@@ -1,4 +1,4 @@
-package com.rest.server.domain.github.api;
+package com.rest.server.domain.github.controller;
 
 import java.io.IOException;
 
@@ -11,12 +11,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.rest.server.domain.github.application.GitHubInstallationService;
-import com.rest.server.domain.github.application.GitHubInstallationService.PendingOnboarding;
-import com.rest.server.domain.user.application.CurrentUserService;
-import com.rest.server.domain.user.application.OnboardingService;
+import com.rest.server.domain.github.service.GitHubInstallationService;
+import com.rest.server.domain.github.service.GitHubInstallationService.PendingOnboarding;
+import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.user.service.CurrentUserService;
+import com.rest.server.domain.user.service.OnboardingService;
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.global.exception.GithubErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpServletRequest;

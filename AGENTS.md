@@ -27,6 +27,18 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 - Local secrets belong in `src/main/resources/application-local.yml`; this file is ignored by Git.
 - Shared, non-secret configuration belongs in `src/main/resources/application.yml`.
 
+## Service URLs
+
+| Service | Production origin | Local development origin |
+| --- | --- | --- |
+| Frontend server | `https://쉬었음.com` | `http://localhost:3010` |
+| Backend API server | `https://api.쉬었음.com` | `http://localhost:8080` |
+
+- The frontend origin reverse-proxies `/api/*` and `/oauth2/*` to this API, so browser traffic reaches the backend same-origin and the `SESSION` cookie stays on the frontend origin. `api.쉬었음.com` is the API's own origin; allow credentialed CORS only for `app.frontend-url`.
+- Production runtime configuration must set `FRONTEND_URL=https://쉬었음.com`, `GITHUB_REDIRECT_URI=https://쉬었음.com/api/auth/github/callback`, and `SESSION_COOKIE_SECURE=true`.
+- Register `https://쉬었음.com/api/auth/github/callback` as the GitHub App callback URL. The OAuth round trip must start and end on the frontend origin; a callback on `api.쉬었음.com` cannot read the session cookie and fails with `authorization_request_not_found`. Do not hard-code production origins in shared configuration defaults.
+- Login starts at the Spring Security default `/oauth2/authorization/{registrationId}`. Do not move that base URI under `/api/auth`: `OAuth2AuthorizationRequestRedirectFilter` would read sibling paths such as `/api/auth/csrf` as a `registrationId` and fail.
+
 ## Repository Layout
 
 ```text
@@ -107,7 +119,7 @@ Consider an extension only when at least one is true:
 
 ## Configuration and Security
 
-- Never commit passwords, tokens, OAuth client secrets, or production endpoints.
+- Never commit passwords, tokens, OAuth client secrets, or unapproved production endpoints. The service origins documented above are approved deployment references.
 - Keep real local values only in ignored `application-local.yml` or runtime environment variables.
 - Keep `application-local.yml.example` executable with non-sensitive local example values.
 

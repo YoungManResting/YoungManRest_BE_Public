@@ -5,6 +5,8 @@ spring:
     default: local
   flyway:
     enabled: true
+  session:
+    timeout: 7d
   security:
     oauth2:
       client:
@@ -28,13 +30,14 @@ server:
   servlet:
     session:
       cookie:
+        name: SESSION
+        path: /
         http-only: true
         same-site: lax
         secure: ${SESSION_COOKIE_SECURE:false}
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3010}
-  backend-url: ${BACKEND_URL:http://localhost:8080}
   github:
     api-base-url: https://api.github.com
     install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}

@@ -72,14 +72,42 @@ Allow merge commits 로 통일
 
 ## 인증 API
 
-- GitHub 로그인 시작: `GET /api/auth/github`
+- GitHub 로그인 시작: `GET /oauth2/authorization/github`
+- GitHub 콜백: `GET /api/auth/github/callback`
+- CSRF 토큰 발급: `GET /api/auth/csrf`
 - 현재 로그인 사용자 조회: `GET /api/users/me`
 - 로그아웃: `POST /api/auth/logout`
 
-인증은 서버 세션 쿠키로 관리합니다. 상태를 바꾸는 요청은 CSRF 보호를 적용하며,
-프론트엔드는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 전송합니다. 로그아웃은
-Spring Security의 표준 로그아웃 처리로 세션과 GitHub OAuth2 인가 클라이언트를 제거한 뒤
-`204 No Content`를 반환합니다.
+인증은 Redis에 저장하는 서버 세션으로 관리하며, 브라우저에는 `HttpOnly`, `SameSite=Lax`의
+`SESSION` 쿠키만 전달합니다. 세션은 7일 동안 활동이 없으면 만료됩니다. CSRF 토큰은 Spring
+Security 기본 구현(`HttpSessionCsrfTokenRepository`)으로 세션에 보관하므로 `XSRF-TOKEN`
+쿠키를 내려주지 않습니다. 상태를 바꾸는 요청 전에 프론트엔드는 CSRF 토큰 API를 호출하고,
+반환된 `token`을 `headerName` 값(`X-CSRF-TOKEN`)의 요청 헤더에 담아 전송해야 합니다.
+로그아웃은 Spring Security의 표준 로그아웃 처리로 Redis 세션과 GitHub OAuth2 인가 클라이언트를
+제거한 뒤 `204 No Content`를 반환합니다.
+
+로그인 시작 경로는 Spring Security 표준 `/oauth2/authorization/{registrationId}`를 그대로
+사용합니다. `/api/auth` 아래로 옮기면 `OAuth2AuthorizationRequestRedirectFilter`가
+`/api/auth/csrf` 같은 형제 경로를 `registrationId`로 해석해 실패하므로, 이 접두어는
+authorization 엔드포인트 전용으로 둡니다.
+
+### 배포 URL 설정
+
+- 운영 API: `https://api.쉬었음.com`
+- 로컬 API: `http://localhost:8080`
+
+브라우저 트래픽은 프론트 오리진(`https://쉬었음.com`)의 리버스 프록시가 `/api/*`와
+`/oauth2/*`를 백엔드로 넘겨 처리합니다. 세션 쿠키가 프론트 오리진에 붙으므로 OAuth 왕복도
+같은 오리진에서 끝나야 하며, 콜백을 `api.쉬었음.com`으로 받으면 세션 쿠키가 전달되지 않아
+`authorization_request_not_found`로 실패합니다. `api.쉬었음.com`은 API 서버 자체 오리진이며,
+이 오리진으로 직접 들어오는 브라우저 요청에 대해서만 `FRONTEND_URL`을 credentials CORS
+origin으로 허용합니다.
+
+```text
+FRONTEND_URL=https://쉬었음.com
+GITHUB_REDIRECT_URI=https://쉬었음.com/api/auth/github/callback
+SESSION_COOKIE_SECURE=true
+```
 
 ## STS 실행 준비
 

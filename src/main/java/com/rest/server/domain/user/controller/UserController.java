@@ -1,4 +1,4 @@
-package com.rest.server.domain.user.api;
+package com.rest.server.domain.user.controller;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -9,10 +9,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.rest.server.domain.user.application.CurrentUserService;
-import com.rest.server.domain.user.application.OnboardingService;
+import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.user.dto.request.OnboardingRequest;
+import com.rest.server.domain.user.dto.response.CurrentUserResponse;
+import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
+import com.rest.server.domain.user.service.CurrentUserService;
+import com.rest.server.domain.user.service.OnboardingService;
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.global.exception.GithubErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpServletRequest;

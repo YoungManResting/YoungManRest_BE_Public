@@ -12,7 +12,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.rest.server.domain.github.service.GitHubApiClient.CreatedRepository;
 import com.rest.server.domain.github.exception.GithubErrorCode;
-import com.rest.server.domain.user.dto.request.OnboardingRequest;
+import com.rest.server.domain.github.entity.GitHubConnection;
 import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.global.exception.RestApiException;
@@ -37,12 +37,11 @@ public class GitHubInstallationService {
     public OnboardingStartResponse begin(
             HttpSession session,
             User user,
-            OnboardingRequest request) {
+            GitHubConnection githubConnection) {
         String state = randomState();
         InstallationRequest installationRequest = new InstallationRequest(
                 state,
-                user.getId(),
-                request.nickname());
+                user.getId());
         session.setAttribute(
                 INSTALLATION_REQUEST_SESSION_KEY,
                 installationRequest);
@@ -50,7 +49,7 @@ public class GitHubInstallationService {
         URI location = UriComponentsBuilder.fromUriString(installUrl)
                 .path("/permissions")
                 .queryParam("state", state)
-                .queryParam("suggested_target_id", user.getGithubUserId())
+                .queryParam("suggested_target_id", githubConnection.getGithubUserId())
                 .build()
                 .encode()
                 .toUri();
@@ -61,6 +60,7 @@ public class GitHubInstallationService {
             HttpSession session,
             String state,
             User user,
+            GitHubConnection githubConnection,
             Long installationId,
             String accessToken) {
         Object sessionValue = session.getAttribute(INSTALLATION_REQUEST_SESSION_KEY);
@@ -72,7 +72,9 @@ public class GitHubInstallationService {
             throw new RestApiException(GithubErrorCode.GITHUB_APP_INSTALLATION_VERIFICATION_FAILED);
         }
 
-        Long verifiedInstallationId = gitHubApiClient.findPersonalInstallationId(accessToken, user.getGithubLogin());
+        Long verifiedInstallationId = gitHubApiClient.findPersonalInstallationId(
+                accessToken,
+                githubConnection.getGithubLogin());
         if (!installationId.equals(verifiedInstallationId)) {
             throw new RestApiException(GithubErrorCode.GITHUB_APP_INSTALLATION_VERIFICATION_FAILED);
         }
@@ -86,7 +88,6 @@ public class GitHubInstallationService {
 
         session.removeAttribute(INSTALLATION_REQUEST_SESSION_KEY);
         return new PendingOnboarding(
-                installationRequest.nickname(),
                 repository.id(),
                 repository.name(),
                 repository.htmlUrl(),
@@ -100,11 +101,10 @@ public class GitHubInstallationService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
     }
 
-    private record InstallationRequest(String state, Long userId, String nickname) {
+    private record InstallationRequest(String state, Long userId) {
     }
 
     public record PendingOnboarding(
-            String nickname,
             Long repositoryId,
             String repositoryName,
             String repositoryUrl,

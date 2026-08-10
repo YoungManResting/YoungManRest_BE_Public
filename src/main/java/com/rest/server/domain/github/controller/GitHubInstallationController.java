@@ -6,14 +6,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
+import com.rest.server.domain.github.entity.GitHubConnection;
 import com.rest.server.domain.github.service.GitHubInstallationService;
 import com.rest.server.domain.github.service.GitHubInstallationService.PendingOnboarding;
 import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.github.repository.GitHubConnectionRepository;
 import com.rest.server.domain.user.service.CurrentUserService;
 import com.rest.server.domain.user.service.OnboardingService;
 import com.rest.server.domain.user.entity.User;
@@ -31,6 +33,7 @@ public class GitHubInstallationController {
     private final CurrentUserService currentUserService;
     private final OnboardingService onboardingService;
     private final GitHubInstallationService gitHubInstallationService;
+    private final GitHubConnectionRepository gitHubConnectionRepository;
     private final OAuth2AuthorizedClientRepository authorizedClientRepository;
 
     @Value("${app.frontend-url}")
@@ -44,8 +47,11 @@ public class GitHubInstallationController {
             HttpServletRequest request,
             HttpServletResponse response) throws IOException {
         User user;
+        GitHubConnection githubConnection;
         try {
             user = currentUser(authentication);
+            githubConnection = gitHubConnectionRepository.findByUserIdAndDeletedAtIsNull(user.getId())
+                    .orElseThrow(() -> new RestApiException(GithubErrorCode.NOT_FOUND_GITHUB_USER));
         } catch (RestApiException exception) {
             response.sendRedirect(frontendUrl + "/login?error=github-installation");
             return;
@@ -69,6 +75,7 @@ public class GitHubInstallationController {
                     session,
                     state,
                     user,
+                    githubConnection,
                     installationId,
                     authorizedClient.getAccessToken().getTokenValue());
             onboardingService.complete(user, installationId, pendingOnboarding);
@@ -79,9 +86,11 @@ public class GitHubInstallationController {
     }
 
     private User currentUser(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof OAuth2User principal)) {
+        if (authentication == null
+                || !(authentication.getPrincipal() instanceof ApplicationUserPrincipal principal)
+                || principal.userId() == null) {
             throw new RestApiException(GithubErrorCode.UNAUTHENTICATED);
         }
-        return currentUserService.getRequiredUser(principal);
+        return currentUserService.getRequiredUser(principal.userId());
     }
 }

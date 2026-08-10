@@ -3,16 +3,18 @@ package com.rest.server.domain.user.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.rest.server.domain.github.entity.GitHubConnection;
+import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.github.repository.GitHubConnectionRepository;
 import com.rest.server.domain.github.service.GitHubInstallationService;
 import com.rest.server.domain.github.service.GitHubInstallationService.PendingOnboarding;
-import com.rest.server.domain.user.dto.request.OnboardingRequest;
 import com.rest.server.domain.user.dto.response.CurrentUserResponse;
 import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
+import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpSession;
-
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -20,30 +22,35 @@ import lombok.RequiredArgsConstructor;
 public class OnboardingService {
 
     private final UserRepository userRepository;
+    private final GitHubConnectionRepository gitHubConnectionRepository;
     private final GitHubInstallationService gitHubInstallationService;
 
-    public OnboardingStartResponse start(
-            User user,
-            OnboardingRequest request,
-            HttpSession session) {
-        return gitHubInstallationService.begin(session, user, request);
+    @Transactional(readOnly = true)
+    public OnboardingStartResponse start(User user, HttpSession session) {
+        GitHubConnection connection = requiredGitHubConnection(user.getId());
+        return gitHubInstallationService.begin(session, user, connection);
     }
 
     @Transactional
     public CurrentUserResponse complete(User user, Long installationId, PendingOnboarding pendingOnboarding) {
-        if (user.hasCompletedOnboarding()) {
-            return CurrentUserResponse.from(user);
+        GitHubConnection connection = requiredGitHubConnection(user.getId());
+        if (!user.hasCompletedOnboarding()) {
+            connection.completeOnboarding(
+                    installationId,
+                    pendingOnboarding.repositoryId(),
+                    pendingOnboarding.repositoryName(),
+                    pendingOnboarding.repositoryUrl(),
+                    pendingOnboarding.repositoryVisibility(),
+                    pendingOnboarding.repositoryDefaultBranch());
+            user.completeOnboarding();
+            userRepository.save(user);
+            gitHubConnectionRepository.save(connection);
         }
+        return CurrentUserResponse.from(user, connection);
+    }
 
-        user.updateGitHubInstallationId(installationId);
-        user.completeOnboarding(
-                pendingOnboarding.nickname(),
-                pendingOnboarding.repositoryId(),
-                pendingOnboarding.repositoryName(),
-                pendingOnboarding.repositoryUrl(),
-                pendingOnboarding.repositoryVisibility(),
-                pendingOnboarding.repositoryDefaultBranch());
-        userRepository.save(user);
-        return CurrentUserResponse.from(user);
+    private GitHubConnection requiredGitHubConnection(Long userId) {
+        return gitHubConnectionRepository.findByUserIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new RestApiException(GithubErrorCode.NOT_FOUND_GITHUB_USER));
     }
 }

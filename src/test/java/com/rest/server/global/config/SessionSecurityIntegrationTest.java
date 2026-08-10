@@ -88,10 +88,56 @@ class SessionSecurityIntegrationTest extends ApiSupport {
 
         Cookie sessionCookie = result.getResponse().getCookie("SESSION");
         assertThat(result.getResponse().getRedirectedUrl())
-                .startsWith("https://github.com/login/oauth/authorize?");
+                .startsWith("https://github.com/login/oauth/authorize?")
+                .contains("code_challenge=")
+                .contains("code_challenge_method=S256")
+                .contains("redirect_uri=http://localhost:8080/api/auth/oauth2/callback/github");
         assertThat(sessionCookie).isNotNull();
         assertThat(stringRedisTemplate.hasKey("spring:session:sessions:" + sessionCookie.getValue()))
                 .isTrue();
+    }
+
+    @Test
+    void googleAuthorizationUsesOidcAndCommonCallback() throws Exception {
+        mockMvc.perform(get("/oauth2/authorization/google"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string(
+                        "Location",
+                        org.hamcrest.Matchers.allOf(
+                                org.hamcrest.Matchers.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"),
+                                org.hamcrest.Matchers.containsString("scope=openid%20profile%20email"),
+                                org.hamcrest.Matchers.containsString(
+                                        "redirect_uri=http://localhost:8080/api/auth/oauth2/callback/google"))));
+    }
+
+    @Test
+    void appleAuthorizationUsesFormPostAndConfiguredHttpsCallback() throws Exception {
+        mockMvc.perform(get("/oauth2/authorization/apple"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string(
+                        "Location",
+                        org.hamcrest.Matchers.allOf(
+                                org.hamcrest.Matchers.startsWith("https://appleid.apple.com/auth/authorize?"),
+                                org.hamcrest.Matchers.containsString("response_mode=form_post"),
+                                org.hamcrest.Matchers.containsString(
+                                        "redirect_uri=https://dev.xn--os4bm5dj7a.com/api/auth/oauth2/callback/apple"))));
+    }
+
+    @Test
+    void appleFormPostCallbackIsExcludedFromCsrfProtection() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth2/callback/apple")
+                        .param("code", "invalid-code")
+                        .param("state", "invalid-state"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "http://localhost:3010/login?error=oauth-login"));
+    }
+
+    @Test
+    void csrfExceptionDoesNotApplyToOtherProviderCallbacks() throws Exception {
+        mockMvc.perform(post("/api/auth/oauth2/callback/google")
+                        .param("code", "invalid-code")
+                        .param("state", "invalid-state"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

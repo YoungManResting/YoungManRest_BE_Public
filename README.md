@@ -72,19 +72,20 @@ Allow merge commits 로 통일
 
 ## 인증 API
 
-- GitHub 로그인 시작: `GET /oauth2/authorization/github`
-- GitHub 콜백: `GET /api/auth/github/callback`
+- 로그인 시작: `GET /oauth2/authorization/{google|apple|github}`
+- OAuth 콜백: `/api/auth/oauth2/callback/{google|apple|github}`
 - CSRF 토큰 발급: `GET /api/auth/csrf`
 - 현재 로그인 사용자 조회: `GET /api/users/me`
 - 로그아웃: `POST /api/auth/logout`
 
-인증은 Redis에 저장하는 서버 세션으로 관리하며, 브라우저에는 `HttpOnly`, `SameSite=Lax`의
-`SESSION` 쿠키만 전달합니다. 세션은 7일 동안 활동이 없으면 만료됩니다. CSRF 토큰은 Spring
+인증은 Redis에 저장하는 서버 세션으로 관리하며, 브라우저에는 `HttpOnly`의 `SESSION` 쿠키만
+전달합니다. 기본값은 `SameSite=Lax`이고, Apple의 cross-site POST 콜백을 받는 배포 환경은
+`Secure`, `SameSite=None`을 사용합니다. 세션은 7일 동안 활동이 없으면 만료됩니다. CSRF 토큰은 Spring
 Security 기본 구현(`HttpSessionCsrfTokenRepository`)으로 세션에 보관하므로 `XSRF-TOKEN`
 쿠키를 내려주지 않습니다. 상태를 바꾸는 요청 전에 프론트엔드는 CSRF 토큰 API를 호출하고,
 반환된 `token`을 `headerName` 값(`X-CSRF-TOKEN`)의 요청 헤더에 담아 전송해야 합니다.
-로그아웃은 Spring Security의 표준 로그아웃 처리로 Redis 세션과 GitHub OAuth2 인가 클라이언트를
-제거한 뒤 `204 No Content`를 반환합니다.
+로그아웃은 Spring Security의 표준 로그아웃 처리로 Redis 세션을 제거한 뒤 `204 No Content`를
+반환합니다.
 
 로그인 시작 경로는 Spring Security 표준 `/oauth2/authorization/{registrationId}`를 그대로
 사용합니다. `/api/auth` 아래로 옮기면 `OAuth2AuthorizationRequestRedirectFilter`가
@@ -105,8 +106,11 @@ origin으로 허용합니다.
 
 ```text
 FRONTEND_URL=https://쉬었음.com
-GITHUB_REDIRECT_URI=https://쉬었음.com/api/auth/github/callback
+GOOGLE_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/google
+APPLE_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/apple
+GITHUB_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/github
 SESSION_COOKIE_SECURE=true
+SESSION_COOKIE_SAME_SITE=None
 ```
 
 ## STS 실행 준비

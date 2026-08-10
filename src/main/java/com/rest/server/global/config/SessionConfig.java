@@ -11,14 +11,15 @@ public class SessionConfig {
 
     @Bean
     public CookieSerializer cookieSerializer(
-            @Value("${server.servlet.session.cookie.secure}") boolean secureCookie) {
+            @Value("${server.servlet.session.cookie.secure}") boolean secureCookie,
+            @Value("${server.servlet.session.cookie.same-site}") String sameSite) {
         DefaultCookieSerializer cookieSerializer = new DefaultCookieSerializer();
         cookieSerializer.setCookieName("SESSION");
         cookieSerializer.setCookiePath("/");
         cookieSerializer.setUseHttpOnlyCookie(true);
         cookieSerializer.setUseSecureCookie(secureCookie);
         cookieSerializer.setUseBase64Encoding(false);
-        cookieSerializer.setSameSite("Lax");
+        cookieSerializer.setSameSite(sameSite);
         return cookieSerializer;
     }
 }

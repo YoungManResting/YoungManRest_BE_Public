@@ -1,40 +1,39 @@
 package com.rest.server.global.config;
 
-import java.io.IOException;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.rest.server.domain.auth.service.GitHubLoginService;
-import com.rest.server.domain.auth.service.GitHubProfile;
+import com.rest.server.domain.auth.security.ApplicationAuthorizationRequestResolver;
+import com.rest.server.domain.auth.security.ApplicationOAuth2UserService;
+import com.rest.server.domain.auth.security.ApplicationOidcUserService;
+import com.rest.server.domain.auth.security.OAuthLoginSuccessHandler;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
-@EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final GitHubLoginService gitHubLoginService;
-    private final OAuth2AuthorizedClientRepository authorizedClientRepository;
-    private final OAuth2AuthorizationRequestResolver githubAuthorizationRequestResolver;
+    private final ApplicationAuthorizationRequestResolver authorizationRequestResolver;
+    private final ApplicationOAuth2UserService oAuth2UserService;
+    private final ApplicationOidcUserService oidcUserService;
+    private final OAuthLoginSuccessHandler loginSuccessHandler;
+    private final OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> tokenResponseClient;
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
@@ -43,25 +42,40 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> {})
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/oauth2/callback/apple"))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(sessionFixation -> sessionFixation.changeSessionId()))
                 .requestCache(requestCache -> requestCache.requestCache(new NullRequestCache()))
                 .authorizeHttpRequests(authorize -> authorize
-                        .anyRequest().permitAll())
+                        .requestMatchers(
+                                "/api/auth/csrf",
+                                "/api/users/me",
+                                "/oauth2/authorization/**",
+                                "/api/auth/oauth2/callback/**",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**")
+                        .permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .oauth2Login(oauth2 -> oauth2
                         .authorizationEndpoint(endpoint -> endpoint
-                                .authorizationRequestResolver(githubAuthorizationRequestResolver))
-                        .redirectionEndpoint(endpoint -> endpoint.baseUri("/api/auth/github/callback"))
-                        .successHandler(this::handleGitHubLogin))
+                                .authorizationRequestResolver(authorizationRequestResolver))
+                        .redirectionEndpoint(endpoint -> endpoint
+                                .baseUri("/api/auth/oauth2/callback/*"))
+                        .tokenEndpoint(endpoint -> endpoint
+                                .accessTokenResponseClient(tokenResponseClient))
+                        .userInfoEndpoint(userInfo -> userInfo
+                                .userService(oAuth2UserService)
+                                .oidcUserService(oidcUserService))
+                        .successHandler(loginSuccessHandler)
+                        .failureHandler((request, response, exception) ->
+                                response.sendRedirect(frontendUrl + "/login?error=oauth-login")))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
-                        .addLogoutHandler((request, response, authentication) -> {
-                            if (authentication != null) {
-                                authorizedClientRepository.removeAuthorizedClient(
-                                        "github", authentication, request, response);
-                            }
-                        })
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
                         .logoutSuccessHandler((request, response, authentication) ->
                                 response.setStatus(HttpServletResponse.SC_NO_CONTENT))
                         .permitAll())
@@ -83,35 +97,5 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
-    }
-
-    private void handleGitHubLogin(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            Authentication authentication) throws IOException {
-        OAuth2User principal = (OAuth2User) authentication.getPrincipal();
-        OAuth2AuthorizedClient authorizedClient = authorizedClientRepository.loadAuthorizedClient(
-                "github", authentication, request);
-
-        if (authorizedClient == null) {
-            response.sendRedirect(frontendUrl + "/login?error=github-authentication");
-            return;
-        }
-
-        Object id = principal.getAttribute("id");
-        if (!(id instanceof Number githubUserId)) {
-            response.sendRedirect(frontendUrl + "/login?error=github-profile");
-            return;
-        }
-
-        GitHubProfile profile = new GitHubProfile(
-                githubUserId.longValue(),
-                principal.getAttribute("login"),
-                principal.getAttribute("avatar_url"),
-                principal.getAttribute("email"));
-        boolean completed = gitHubLoginService.signIn(profile, authorizedClient.getAccessToken().getTokenValue())
-                .hasCompletedOnboarding();
-
-        response.sendRedirect(frontendUrl + (completed ? "/study" : "/onboarding/nickname"));
     }
 }

@@ -8,5 +8,5 @@ import com.rest.server.domain.user.entity.User;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    Optional<User> findByGithubUserIdAndDeletedAtIsNull(Long githubUserId);
+    Optional<User> findByIdAndDeletedAtIsNull(Long id);
 }

@@ -126,9 +126,11 @@ class SessionSecurityIntegrationTest extends ApiSupport {
     @Test
     void appleFormPostCallbackIsExcludedFromCsrfProtection() throws Exception {
         mockMvc.perform(post("/api/auth/oauth2/callback/apple")
+                        .header("Origin", "https://appleid.apple.com")
                         .param("code", "invalid-code")
                         .param("state", "invalid-state"))
                 .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://appleid.apple.com"))
                 .andExpect(header().string("Location", "http://localhost:3010/login?error=oauth-login"));
     }
 

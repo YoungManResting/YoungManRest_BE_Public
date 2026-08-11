@@ -35,7 +35,6 @@ public class ApplicationOAuth2UserService implements OAuth2UserService<OAuth2Use
                 provider,
                 String.valueOf(id),
                 oAuth2User.getAttribute("email"),
-                false,
                 oAuth2User.getAttribute("login"),
                 oAuth2User.getAttribute("avatar_url"));
         Long userId = oAuthAccountService.signIn(identity).map(User::getId).orElse(null);

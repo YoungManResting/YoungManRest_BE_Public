@@ -95,7 +95,7 @@ authorization 엔드포인트 전용으로 둡니다.
 ### 배포 URL 설정
 
 - 운영 API: `https://api.쉬었음.com`
-- 로컬 API: `http://localhost:8080`
+- 로컬 API: `http://127.0.0.1:8080`
 
 브라우저 트래픽은 프론트 오리진(`https://쉬었음.com`)의 리버스 프록시가 `/api/*`와
 `/oauth2/*`를 백엔드로 넘겨 처리합니다. 세션 쿠키가 프론트 오리진에 붙으므로 OAuth 왕복도

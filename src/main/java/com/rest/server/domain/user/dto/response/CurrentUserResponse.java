@@ -1,7 +1,6 @@
 package com.rest.server.domain.user.dto.response;
 
-import java.time.Instant;
-
+import com.rest.server.domain.auth.entity.OAuthProvider;
 import com.rest.server.domain.github.entity.GitHubConnection;
 import com.rest.server.domain.user.entity.User;
 
@@ -12,21 +11,24 @@ public record CurrentUserResponse(
         String nickname,
         boolean isAdmin,
         boolean adsEnabled,
+        OAuthProvider oauthProvider,
         String githubLogin,
         String githubAvatarUrl,
         boolean onboardingCompleted,
-        Instant onboardingCompletedAt,
         RepositoryResponse repository) {
 
     public static CurrentUserResponse unauthenticated() {
-        return new CurrentUserResponse(false, false, null, null, false, false, null, null, false, null, null);
+        return new CurrentUserResponse(false, false, null, null, false, false, null, null, null, false, null);
     }
 
     public static CurrentUserResponse pendingRegistration() {
-        return new CurrentUserResponse(false, true, null, null, false, false, null, null, false, null, null);
+        return new CurrentUserResponse(false, true, null, null, false, false, null, null, null, false, null);
     }
 
-    public static CurrentUserResponse from(User user, GitHubConnection githubConnection) {
+    public static CurrentUserResponse from(
+            User user,
+            GitHubConnection githubConnection,
+            OAuthProvider oauthProvider) {
         RepositoryResponse repository = githubConnection == null || githubConnection.getRepositoryId() == null
                 ? null
                 : new RepositoryResponse(
@@ -42,10 +44,10 @@ public record CurrentUserResponse(
                 user.getNickname(),
                 user.isAdmin(),
                 user.isAdsEnabled(),
+                oauthProvider,
                 githubConnection == null ? null : githubConnection.getGithubLogin(),
                 githubConnection == null ? null : githubConnection.getGithubAvatarUrl(),
-                user.hasCompletedOnboarding(),
-                user.getOnboardingCompletedAt(),
+                githubConnection != null && githubConnection.getRepositoryId() != null,
                 repository);
     }
 

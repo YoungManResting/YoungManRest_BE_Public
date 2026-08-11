@@ -11,7 +11,6 @@ import com.rest.server.domain.github.service.GitHubInstallationService.PendingOn
 import com.rest.server.domain.user.dto.response.CurrentUserResponse;
 import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.domain.user.repository.UserRepository;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpSession;
@@ -21,7 +20,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OnboardingService {
 
-    private final UserRepository userRepository;
     private final GitHubConnectionRepository gitHubConnectionRepository;
     private final GitHubInstallationService gitHubInstallationService;
 
@@ -34,7 +32,7 @@ public class OnboardingService {
     @Transactional
     public CurrentUserResponse complete(User user, Long installationId, PendingOnboarding pendingOnboarding) {
         GitHubConnection connection = requiredGitHubConnection(user.getId());
-        if (!user.hasCompletedOnboarding()) {
+        if (connection.getRepositoryId() == null) {
             connection.completeOnboarding(
                     installationId,
                     pendingOnboarding.repositoryId(),
@@ -42,11 +40,9 @@ public class OnboardingService {
                     pendingOnboarding.repositoryUrl(),
                     pendingOnboarding.repositoryVisibility(),
                     pendingOnboarding.repositoryDefaultBranch());
-            user.completeOnboarding();
-            userRepository.save(user);
             gitHubConnectionRepository.save(connection);
         }
-        return CurrentUserResponse.from(user, connection);
+        return CurrentUserResponse.from(user, connection, null);
     }
 
     private GitHubConnection requiredGitHubConnection(Long userId) {

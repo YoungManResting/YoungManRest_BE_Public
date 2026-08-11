@@ -6,7 +6,6 @@ public record ExternalIdentity(
         OAuthProvider provider,
         String subject,
         String email,
-        boolean emailVerified,
         String displayName,
         String avatarUrl) implements Serializable {
 }

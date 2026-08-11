@@ -43,9 +43,6 @@ public class User extends BaseEntity {
     @Column(name = "is_admin", nullable = false, insertable = false)
     private boolean admin;
 
-    @Column(name = "onboarding_completed_at")
-    private Instant onboardingCompletedAt;
-
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
@@ -63,14 +60,6 @@ public class User extends BaseEntity {
 
     public void recordLogin() {
         this.lastLoginAt = Instant.now();
-    }
-
-    public void completeOnboarding() {
-        this.onboardingCompletedAt = Instant.now();
-    }
-
-    public boolean hasCompletedOnboarding() {
-        return onboardingCompletedAt != null;
     }
 
     public List<StudyGroupMember> getStudyGroupMembers() {

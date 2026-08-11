@@ -21,13 +21,9 @@ import com.rest.server.domain.github.service.GitHubInstallationService.PendingOn
 import com.rest.server.domain.user.dto.response.CurrentUserResponse;
 import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.domain.user.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 class OnboardingServiceTest {
-
-    @Mock
-    UserRepository userRepository;
 
     @Mock
     GitHubConnectionRepository gitHubConnectionRepository;
@@ -70,7 +66,6 @@ class OnboardingServiceTest {
 
         assertThat(response.repository().name()).isEqualTo("algorithm-study");
         assertThat(response.onboardingCompleted()).isTrue();
-        verify(userRepository).save(user);
         verify(gitHubConnectionRepository).save(connection);
     }
 
@@ -81,7 +76,6 @@ class OnboardingServiceTest {
                         OAuthProvider.GITHUB,
                         "1",
                         null,
-                        false,
                         "resting-dev",
                         null));
     }

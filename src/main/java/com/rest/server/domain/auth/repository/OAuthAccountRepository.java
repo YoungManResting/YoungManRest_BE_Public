@@ -9,7 +9,9 @@ import com.rest.server.domain.auth.entity.OAuthProvider;
 
 public interface OAuthAccountRepository extends JpaRepository<OAuthAccount, Long> {
 
-    Optional<OAuthAccount> findByProviderAndProviderSubjectAndDeletedAtIsNull(
+    Optional<OAuthAccount> findByProviderAndProviderSubject(
             OAuthProvider provider,
             String providerSubject);
+
+    Optional<OAuthAccount> findByUserId(Long userId);
 }

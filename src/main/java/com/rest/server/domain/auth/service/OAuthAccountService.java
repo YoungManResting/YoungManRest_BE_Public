@@ -27,7 +27,7 @@ public class OAuthAccountService {
     @Transactional
     public Optional<User> signIn(ExternalIdentity identity) {
         return oAuthAccountRepository
-                .findByProviderAndProviderSubjectAndDeletedAtIsNull(identity.provider(), identity.subject())
+                .findByProviderAndProviderSubject(identity.provider(), identity.subject())
                 .map(account -> updateExistingAccount(account, identity));
     }
 

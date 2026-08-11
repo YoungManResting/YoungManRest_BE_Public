@@ -1,6 +1,6 @@
 package com.rest.server.domain.user.controller;
 
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -35,10 +35,11 @@ public class UserController {
     private final OAuthAccountService oAuthAccountService;
 
     @GetMapping("/api/users/me")
-    public CurrentUserResponse me(Authentication authentication, CsrfToken csrfToken) {
+    public CurrentUserResponse me(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            CsrfToken csrfToken) {
         csrfToken.getToken();
-        if (authentication == null
-                || !(authentication.getPrincipal() instanceof ApplicationUserPrincipal principal)) {
+        if (principal == null) {
             return CurrentUserResponse.unauthenticated();
         }
         if (principal.userId() == null) {
@@ -49,42 +50,41 @@ public class UserController {
 
     @PostMapping("/api/users/registration")
     public CurrentUserResponse completeRegistration(
-            Authentication authentication,
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestBody @Valid RegistrationRequest request,
             HttpServletRequest servletRequest) {
-        ApplicationUserPrincipal principal = requiredPrincipal(authentication);
-        if (principal.userId() == null) {
-            User user = oAuthAccountService.register(principal.identity(), request.nickname());
-            principal.completeRegistration(user.getId());
+        ApplicationUserPrincipal authenticatedPrincipal = requirePrincipal(principal);
+        if (authenticatedPrincipal.userId() == null) {
+            User user = oAuthAccountService.register(authenticatedPrincipal.identity(), request.nickname());
+            authenticatedPrincipal.completeRegistration(user.getId());
             servletRequest.getSession(false).setAttribute(
                     HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                     SecurityContextHolder.getContext());
         }
-        return currentUserService.getCurrentUserResponse(principal.userId());
+        return currentUserService.getCurrentUserResponse(authenticatedPrincipal.userId());
     }
 
     @PostMapping("/api/users/onboarding")
     public OnboardingStartResponse startOnboarding(
-            Authentication authentication,
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
             HttpServletRequest servletRequest) {
-        ApplicationUserPrincipal principal = requiredRegisteredPrincipal(authentication);
-        User user = currentUserService.getRequiredUser(principal.userId());
+        ApplicationUserPrincipal registeredPrincipal = requireRegisteredPrincipal(principal);
+        User user = currentUserService.getRequiredUser(registeredPrincipal.userId());
         return onboardingService.start(user, servletRequest.getSession(true));
     }
 
-    private ApplicationUserPrincipal requiredPrincipal(Authentication authentication) {
-        if (authentication == null
-                || !(authentication.getPrincipal() instanceof ApplicationUserPrincipal principal)) {
+    private ApplicationUserPrincipal requirePrincipal(ApplicationUserPrincipal principal) {
+        if (principal == null) {
             throw new RestApiException(GithubErrorCode.UNAUTHENTICATED);
         }
         return principal;
     }
 
-    private ApplicationUserPrincipal requiredRegisteredPrincipal(Authentication authentication) {
-        ApplicationUserPrincipal principal = requiredPrincipal(authentication);
-        if (principal.userId() == null) {
+    private ApplicationUserPrincipal requireRegisteredPrincipal(ApplicationUserPrincipal principal) {
+        ApplicationUserPrincipal authenticatedPrincipal = requirePrincipal(principal);
+        if (authenticatedPrincipal.userId() == null) {
             throw new RestApiException(GithubErrorCode.UNAUTHENTICATED);
         }
-        return principal;
+        return authenticatedPrincipal;
     }
 }

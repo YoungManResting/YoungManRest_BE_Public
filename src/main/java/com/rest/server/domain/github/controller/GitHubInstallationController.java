@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +43,7 @@ public class GitHubInstallationController {
     @GetMapping("/api/github/installations/callback")
     public void completeInstallation(
             Authentication authentication,
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestParam("installation_id") Long installationId,
             @RequestParam String state,
             HttpServletRequest request,
@@ -49,7 +51,7 @@ public class GitHubInstallationController {
         User user;
         GitHubConnection githubConnection;
         try {
-            user = currentUser(authentication);
+            user = currentUser(principal);
             githubConnection = gitHubConnectionRepository.findByUserIdAndDeletedAtIsNull(user.getId())
                     .orElseThrow(() -> new RestApiException(GithubErrorCode.NOT_FOUND_GITHUB_USER));
         } catch (RestApiException exception) {
@@ -85,10 +87,8 @@ public class GitHubInstallationController {
         }
     }
 
-    private User currentUser(Authentication authentication) {
-        if (authentication == null
-                || !(authentication.getPrincipal() instanceof ApplicationUserPrincipal principal)
-                || principal.userId() == null) {
+    private User currentUser(ApplicationUserPrincipal principal) {
+        if (principal == null || principal.userId() == null) {
             throw new RestApiException(GithubErrorCode.UNAUTHENTICATED);
         }
         return currentUserService.getRequiredUser(principal.userId());

@@ -45,11 +45,14 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 src/main/java/com/rest/server/
 ├── YoungManRestBeApplication.java
 ├── domain/<domain>/
-│   ├── api/            # controllers and API DTOs
-│   ├── application/    # use-case orchestration and transaction boundaries
+│   ├── controller/     # REST controllers
+│   ├── dto/
+│   │   ├── request/    # request DTOs with Bean Validation
+│   │   └── response/   # response DTOs
 │   ├── entity/         # JPA entities and domain enums
+│   ├── exception/      # domain ErrorCode enum, e.g. StudyGroupErrorCode
 │   ├── repository/     # Spring Data / QueryDSL persistence code
-│   └── service/        # only for non-trivial domain rules
+│   └── service/        # use-case orchestration and transaction boundaries
 └── global/
     ├── config/         # cross-cutting Spring configuration
     ├── entity/         # shared persistence base classes
@@ -61,13 +64,18 @@ src/main/resources/
 └── db/migration/V<version>__<description>.sql
 
 src/test/java/com/rest/server/
-├── domain/<domain>/
+├── domain/<domain>/<same subpackage as the class under test>
+├── global/config/      # security and JPA configuration tests
 └── global/support/     # ApiSupport, DataJpaSupport, TestContainerSupport
 ```
 
+- Existing domains: `auth`, `comment`, `file`, `folder`, `github`, `studygroup`, `user`. Not every domain needs every subpackage; add one only when it holds a class.
+- `domain/auth/security/` holds the Spring Security integration points (`ApplicationUserPrincipal`, OAuth2/OIDC user services, `OAuthLoginSuccessHandler`, `AppleClientSecretGenerator`). Keep Spring Security wiring there rather than in `global/config/`, which owns `SecurityConfig` and `SessionConfig`.
+- Put a domain enum in `entity/` next to the entity that owns it. `studygroup` groups several in `entity/enums/`; follow the surrounding package when adding to an existing domain.
+
 ## Code Conventions
 
-- Use 4 spaces; do not add tabs.
+- Use 4 spaces; do not add tabs. A few existing files contain stray tabs; do not copy them, and do not reformat unrelated lines to fix them.
 - Types: `PascalCase`; methods/fields: `camelCase`; constants: `UPPER_SNAKE_CASE`; packages: lowercase.
 - Name by intent. Avoid vague names such as `Helper`, `Util`, `Manager`, or unexplained abbreviations.
 - Keep one clear responsibility per class. Keep non-public implementation `private` or package-private.
@@ -75,9 +83,12 @@ src/test/java/com/rest/server/
 
 ### Web and errors
 
-- Controllers only validate/translate HTTP input and invoke the use case. Do not put business or persistence logic in controllers.
-- Validate request DTOs with Bean Validation and `@Valid`.
-- Use the existing error contract: `ErrorCode`, `RestApiException`, `ErrorResponse`, and `GlobalExceptionHandler`.
+- Controllers only validate/translate HTTP input and invoke the service. Do not put business or persistence logic in controllers.
+- Annotate controllers with `@RestController` and declare the full path (`/api/...`) on each handler method; there is no class-level `@RequestMapping`.
+- Return the response DTO directly when the status is 200, and `ResponseEntity<Void>` when the response has no body.
+- Read the caller from `@AuthenticationPrincipal ApplicationUserPrincipal` and reject a null principal or null `userId()` with the domain's `UNAUTHENTICATED` error code.
+- Write request and response DTOs as `record` types. Validate request DTOs with Bean Validation and `@Valid`; use `@Validated` on the controller for constraints on individual parameters.
+- Use the existing error contract: `ErrorCode`, `RestApiException`, `ErrorResponse`, and `GlobalExceptionHandler`. Each domain declares its own `ErrorCode` enum in `<domain>/exception/`; user-facing messages are written in Korean.
 - Do not swallow expected business exceptions or add controller-specific error response formats.
 
 ### Domain and persistence
@@ -89,12 +100,15 @@ src/test/java/com/rest/server/
 - Never modify an applied Flyway migration. Add the next `V<version>__<description>.sql` file.
 - Add JPA relation options (`cascade`, `orphanRemoval`, fetch strategy) only when justified by an actual lifecycle or query requirement.
 - Use QueryDSL only for complex or dynamic queries; do not create QueryDSL code for simple ID lookups.
-- Define transactions at use-case boundaries; use `@Transactional(readOnly = true)` for read-only use cases.
+- `@Service` classes are the use-case boundary: annotate each public method with `@Transactional`, or `@Transactional(readOnly = true)` for reads. Do not put `@Transactional` on controllers or repositories.
+- Inject collaborators through `final` fields with Lombok `@RequiredArgsConstructor`; do not use field injection.
+- Soft-deleted rows are filtered in the query, not in memory: prefer derived queries such as `findByIdAndDeletedAtIsNull`.
 
 ## Tests and Verification
 
 - Add or update focused tests with behavior changes.
-- Prefer `DataJpaSupport` for JPA tests and `ApiSupport` for application/API tests.
+- Prefer `DataJpaSupport` for JPA tests and `ApiSupport` for service and API tests.
+- Place a test in the same subpackage as its subject, e.g. `domain/studygroup/service/StudyGroupServiceTest`. `FlywayMigrationTest` covers the whole schema and stays at `domain/`.
 - Use `TestContainerSupport` for PostgreSQL/Redis-dependent tests; never depend on a developer's local database in tests.
 - Run `./gradlew test` after code changes.
 - For configuration or migration changes, also verify `./gradlew bootRun`.

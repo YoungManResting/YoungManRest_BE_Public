@@ -35,7 +35,6 @@ class OAuthAccountServiceTest extends DataJpaSupport {
                 OAuthProvider.GOOGLE,
                 "google-subject",
                 "user@example.com",
-                true,
                 "Rested User",
                 "https://example.com/avatar.png");
 
@@ -59,7 +58,6 @@ class OAuthAccountServiceTest extends DataJpaSupport {
                 OAuthProvider.GITHUB,
                 "1234",
                 "user@example.com",
-                false,
                 "rested-user",
                 "https://avatars.githubusercontent.com/u/1234"), "쉬는개발자");
 

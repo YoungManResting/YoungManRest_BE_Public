@@ -1,9 +1,6 @@
 package com.rest.server.domain.auth.entity;
 
-import java.time.Instant;
-
 import com.rest.server.domain.user.entity.User;
-import com.rest.server.global.entity.BaseEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,7 +21,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "oauth_account")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class OAuthAccount extends BaseEntity {
+public class OAuthAccount {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,18 +42,6 @@ public class OAuthAccount extends BaseEntity {
     @Column(name = "email", length = 320)
     private String email;
 
-    @Column(name = "email_verified", nullable = false)
-    private boolean emailVerified;
-
-    @Column(name = "display_name", length = 100)
-    private String displayName;
-
-    @Column(name = "avatar_url", length = 500)
-    private String avatarUrl;
-
-    @Column(name = "last_login_at", nullable = false)
-    private Instant lastLoginAt;
-
     public static OAuthAccount create(User user, ExternalIdentity identity) {
         OAuthAccount account = new OAuthAccount();
         account.user = user;
@@ -68,9 +53,5 @@ public class OAuthAccount extends BaseEntity {
 
     public void updateProfile(ExternalIdentity identity) {
         this.email = identity.email();
-        this.emailVerified = identity.emailVerified();
-        this.displayName = identity.displayName();
-        this.avatarUrl = identity.avatarUrl();
-        this.lastLoginAt = Instant.now();
     }
 }

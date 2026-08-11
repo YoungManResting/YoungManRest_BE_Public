@@ -33,7 +33,6 @@ public class ApplicationOidcUserService implements OAuth2UserService<OidcUserReq
                 provider,
                 oidcUser.getSubject(),
                 oidcUser.getEmail(),
-                Boolean.TRUE.equals(oidcUser.getEmailVerified()),
                 displayName,
                 avatarUrl);
         Long userId = oAuthAccountService.signIn(identity).map(User::getId).orElse(null);

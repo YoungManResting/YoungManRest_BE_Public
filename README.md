@@ -227,9 +227,9 @@ build/generated/sources/annotationProcessor/java/main
 Amazon ECR에 게시한 뒤 ECS Fargate 서비스를 갱신합니다. AWS 인증에는 장기 액세스 키가
 아닌 GitHub OIDC를 사용합니다.
 
-운영 비밀값은 AWS Systems Manager Parameter Store의 `/rested/prod/` 경로에
-`SecureString`으로 보관하고 ECS 작업 실행 역할을 통해 주입합니다. Flyway 마이그레이션은
-새 ECS 작업이 시작될 때 적용되며, 이미 운영에 적용된 마이그레이션 파일은 수정하지 않습니다.
+운영 비밀값은 GitHub Actions Repository Secrets에 보관하고 배포 시 ECS 작업 정의에
+주입합니다. Flyway 마이그레이션은 새 ECS 작업이 시작될 때 적용되며, 이미 운영에 적용된
+마이그레이션 파일은 수정하지 않습니다.
 
 ## 테스트 실행
 

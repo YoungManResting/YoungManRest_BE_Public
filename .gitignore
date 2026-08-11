@@ -37,7 +37,8 @@ out/
 .vscode/
 
 ### Environment and local configuration ###
-src/main/resources/application.yml
+src/main/resources/application-local.yml
+.secrets/
 src/test/resources/application-test.yml
 
 ### Testcontainers ###

@@ -2,6 +2,9 @@ package com.rest.server.domain.user.entity;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+
 import com.rest.server.global.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,7 +13,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -28,20 +30,13 @@ public class User extends BaseEntity {
     @Column(name = "nick_name", length = 50)
     private String nickname;
 
-    @Column(name = "github_user_id")
-    private Long githubUserId;
+    @Generated(event = EventType.INSERT)
+    @Column(name = "ads_enabled", nullable = false, insertable = false)
+    private boolean adsEnabled;
 
-    @Column(name = "github_login", length = 100)
-    private String githubLogin;
-
-    @Column(name = "github_avatar_url", length = 500)
-    private String githubAvatarUrl;
-
-    @Column(name = "github_default_url", length = 500)
-    private String githubDefaultUrl;
-
-    @Column(name = "ads_enabled")
-    private Boolean adsEnabled;
+    @Generated(event = EventType.INSERT)
+    @Column(name = "is_admin", nullable = false, insertable = false)
+    private boolean admin;
 
     @Column(name = "onboarding_completed_at")
     private Instant onboardingCompletedAt;
@@ -49,33 +44,23 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
-    @Builder
-    private User(
-            String nickname,
-            Long githubUserId,
-            String githubLogin,
-            String githubAvatarUrl,
-            String githubDefaultUrl) {
+    private User(String nickname) {
         this.nickname = nickname;
-        this.githubUserId = githubUserId;
-        this.githubLogin = githubLogin;
-        this.githubAvatarUrl = githubAvatarUrl;
-        this.githubDefaultUrl = githubDefaultUrl;
-        this.adsEnabled = Boolean.FALSE;
     }
 
-    public static User create(
-            String nickname,
-            Long githubUserId,
-            String githubLogin,
-            String githubAvatarUrl,
-            String githubDefaultUrl) {
-        return User.builder()
-                .nickname(nickname)
-                .githubUserId(githubUserId)
-                .githubLogin(githubLogin)
-                .githubAvatarUrl(githubAvatarUrl)
-                .githubDefaultUrl(githubDefaultUrl)
-                .build();
+    public static User create(String nickname) {
+        return new User(nickname);
+    }
+
+    public void recordLogin() {
+        this.lastLoginAt = Instant.now();
+    }
+
+    public void completeOnboarding() {
+        this.onboardingCompletedAt = Instant.now();
+    }
+
+    public boolean hasCompletedOnboarding() {
+        return onboardingCompletedAt != null;
     }
 }

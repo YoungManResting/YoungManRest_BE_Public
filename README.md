@@ -70,6 +70,49 @@ Allow merge commits 로 통일
 - 공통 API 예외 응답 및 전역 예외 처리
 - Redis 연결 정보 외부 설정
 
+## 인증 API
+
+- 로그인 시작: `GET /oauth2/authorization/{google|apple|github}`
+- OAuth 콜백: `/api/auth/oauth2/callback/{google|apple|github}`
+- CSRF 토큰 발급: `GET /api/auth/csrf`
+- 현재 로그인 사용자 조회: `GET /api/users/me`
+- 로그아웃: `POST /api/auth/logout`
+
+인증은 Redis에 저장하는 서버 세션으로 관리하며, 브라우저에는 `HttpOnly`의 `SESSION` 쿠키만
+전달합니다. 기본값은 `SameSite=Lax`이고, Apple의 cross-site POST 콜백을 받는 배포 환경은
+`Secure`, `SameSite=None`을 사용합니다. 세션은 7일 동안 활동이 없으면 만료됩니다. CSRF 토큰은 Spring
+Security 기본 구현(`HttpSessionCsrfTokenRepository`)으로 세션에 보관하므로 `XSRF-TOKEN`
+쿠키를 내려주지 않습니다. 상태를 바꾸는 요청 전에 프론트엔드는 CSRF 토큰 API를 호출하고,
+반환된 `token`을 `headerName` 값(`X-CSRF-TOKEN`)의 요청 헤더에 담아 전송해야 합니다.
+로그아웃은 Spring Security의 표준 로그아웃 처리로 Redis 세션을 제거한 뒤 `204 No Content`를
+반환합니다.
+
+로그인 시작 경로는 Spring Security 표준 `/oauth2/authorization/{registrationId}`를 그대로
+사용합니다. `/api/auth` 아래로 옮기면 `OAuth2AuthorizationRequestRedirectFilter`가
+`/api/auth/csrf` 같은 형제 경로를 `registrationId`로 해석해 실패하므로, 이 접두어는
+authorization 엔드포인트 전용으로 둡니다.
+
+### 배포 URL 설정
+
+- 운영 API: `https://api.쉬었음.com`
+- 로컬 API: `http://localhost:8080`
+
+브라우저 트래픽은 프론트 오리진(`https://쉬었음.com`)의 리버스 프록시가 `/api/*`와
+`/oauth2/*`를 백엔드로 넘겨 처리합니다. 세션 쿠키가 프론트 오리진에 붙으므로 OAuth 왕복도
+같은 오리진에서 끝나야 하며, 콜백을 `api.쉬었음.com`으로 받으면 세션 쿠키가 전달되지 않아
+`authorization_request_not_found`로 실패합니다. `api.쉬었음.com`은 API 서버 자체 오리진이며,
+이 오리진으로 직접 들어오는 브라우저 요청에 대해서만 `FRONTEND_URL`을 credentials CORS
+origin으로 허용합니다.
+
+```text
+FRONTEND_URL=https://쉬었음.com
+GOOGLE_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/google
+APPLE_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/apple
+GITHUB_REDIRECT_URI=https://쉬었음.com/api/auth/oauth2/callback/github
+SESSION_COOKIE_SECURE=true
+SESSION_COOKIE_SAME_SITE=None
+```
+
 ## STS 실행 준비
 
 ### 1. 필수 프로그램
@@ -113,6 +156,37 @@ STS에서 다음 순서로 프로젝트를 가져옵니다.
 ```sql
 CREATE DATABASE youngmanrest;
 ```
+
+Docker로 실행하는 경우에는 아래 명령으로 PostgreSQL과 Redis를 실행할 수 있습니다.
+
+```bash
+docker run -d --name rested-postgres --restart unless-stopped \
+  -e POSTGRES_DB=youngmanrest \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -p 5432:5432 \
+  -v rested-postgres-data:/var/lib/postgresql/data \
+  postgres:17-alpine
+
+docker run -d --name rested-redis --restart unless-stopped \
+  -p 6379:6379 \
+  -v rested-redis-data:/data \
+  redis:7-alpine redis-server --appendonly yes
+```
+
+### 팀 로컬 접속 설정
+
+공통 설정은 `src/main/resources/application.yml`에 관리합니다. 각 개발자는
+`application-local.yml.example`을 `application-local.yml`로 복사한 뒤 본인의
+로컬 접속 정보를 입력합니다. `application-local.yml`은 Git에 포함되지 않습니다.
+
+```bash
+cp src/main/resources/application-local.yml.example \
+  src/main/resources/application-local.yml
+```
+
+기본 프로필은 `local`이므로 별도 옵션 없이 `./gradlew bootRun`으로 실행할 수 있습니다.
+다른 프로필을 실행할 때는 `SPRING_PROFILES_ACTIVE=<profile>` 환경 변수를 지정합니다.
 
 애플리케이션 시작 시 Flyway가 `src/main/resources/db/migration`의 마이그레이션을 순서대로 적용합니다. 이미 적용된 마이그레이션 파일은 수정하지 않고, 스키마 변경 시 다음 버전 파일을 추가합니다.
 

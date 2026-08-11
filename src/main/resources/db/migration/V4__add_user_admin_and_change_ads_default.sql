@@ -1,0 +1,10 @@
+ALTER TABLE users
+    ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+
+UPDATE users
+SET ads_enabled = TRUE
+WHERE ads_enabled IS NULL;
+
+ALTER TABLE users
+    ALTER COLUMN ads_enabled SET DEFAULT TRUE,
+    ALTER COLUMN ads_enabled SET NOT NULL;

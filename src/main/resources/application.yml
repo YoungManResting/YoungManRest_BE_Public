@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: youngman-rest-be
+  profiles:
+    default: local
+  flyway:
+    enabled: true
+  session:
+    timeout: 7d
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            client-id: ${GITHUB_CLIENT_ID:local-github-client-id}
+            client-secret: ${GITHUB_CLIENT_SECRET:local-github-client-secret}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/auth/oauth2/callback/github}
+            scope: ""
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:local-google-client-id}
+            client-secret: ${GOOGLE_CLIENT_SECRET:local-google-client-secret}
+            authorization-grant-type: authorization_code
+            redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/oauth2/callback/google}
+            scope: openid,profile,email
+          apple:
+            provider: apple
+            client-id: ${APPLE_CLIENT_ID:local-apple-client-id}
+            client-secret: apple-client-secret-generated-per-request
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: ${APPLE_REDIRECT_URI:https://dev.xn--os4bm5dj7a.com/api/auth/oauth2/callback/apple}
+            scope: openid,email
+        provider:
+          github:
+            authorization-uri: https://github.com/login/oauth/authorize
+            token-uri: https://github.com/login/oauth/access_token
+            user-info-uri: https://api.github.com/user
+            user-name-attribute: id
+          apple:
+            authorization-uri: https://appleid.apple.com/auth/authorize
+            token-uri: https://appleid.apple.com/auth/token
+            jwk-set-uri: https://appleid.apple.com/auth/keys
+            issuer-uri: https://appleid.apple.com
+            user-name-attribute: sub
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        path: /
+        http-only: true
+        same-site: ${SESSION_COOKIE_SAME_SITE:Lax}
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:3010}
+  github:
+    api-base-url: https://api.github.com
+    install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}
+  apple:
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    private-key-base64: ${APPLE_PRIVATE_KEY_BASE64:}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health

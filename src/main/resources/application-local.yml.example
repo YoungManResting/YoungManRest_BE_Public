@@ -1,0 +1,25 @@
+# Copy this file to application-local.yml and adjust values for your machine.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/youngmanrest
+    username: postgres
+    password: postgres
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+# GitHub App secrets must stay in this ignored file or your shell environment.
+app:
+  frontend-url: http://localhost:3010
+  github:
+    install-url: https://github.com/apps/youngmanresting-dev/installations/new
+
+# OAuth credentials are read from these environment variables:
+# GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI
+# APPLE_CLIENT_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_BASE64, APPLE_REDIRECT_URI
+# Apple form_post callbacks require SESSION_COOKIE_SECURE=true and SESSION_COOKIE_SAME_SITE=None.

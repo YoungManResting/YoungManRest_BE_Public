@@ -66,11 +66,7 @@ public class GitHubInstallationController {
             return;
         }
 
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            response.sendRedirect(frontendUrl + "/onboarding/repository?error=github-installation");
-            return;
-        }
+        HttpSession session = request.getSession();
 
         try {
             PendingOnboarding pendingOnboarding = gitHubInstallationService.verifyAndConsume(

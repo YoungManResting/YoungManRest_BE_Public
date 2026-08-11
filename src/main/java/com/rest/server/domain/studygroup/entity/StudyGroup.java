@@ -1,5 +1,8 @@
 package com.rest.server.domain.studygroup.entity;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 import com.rest.server.global.entity.BaseEntity;
@@ -8,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -28,19 +32,30 @@ public class StudyGroup extends BaseEntity {
     @Column(name = "name", nullable = false, length = 50)
     private String name;
 
-    @Column(name = "github_directory_name", length = 100)
-    private String githubDirectoryName;
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "studyGroup")
+    private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();
 
     @Builder
-    private StudyGroup(String name, String githubDirectoryName) {
+    private StudyGroup(String name) {
         this.name = Objects.requireNonNull(name);
-        this.githubDirectoryName = githubDirectoryName;
     }
 
-    public static StudyGroup create(String name, String githubDirectoryName) {
+    public static StudyGroup create(String name) {
         return StudyGroup.builder()
                 .name(name)
-                .githubDirectoryName(githubDirectoryName)
                 .build();
+    }
+
+    public void updateName(String name) {
+        this.name = Objects.requireNonNull(name);
+    }
+
+    public List<StudyGroupMember> getStudyGroupMembers() {
+        return Collections.unmodifiableList(studyGroupMembers);
+    }
+
+    public void addStudyGroupMember(StudyGroupMember studyGroupMember) {
+        studyGroupMembers.add(studyGroupMember);
     }
 }

@@ -1,16 +1,21 @@
 package com.rest.server.domain.user.entity;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
 
+import com.rest.server.domain.studygroup.entity.StudyGroupMember;
 import com.rest.server.global.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -44,6 +49,10 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "user")
+    private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();
+
     private User(String nickname) {
         this.nickname = nickname;
     }
@@ -62,5 +71,13 @@ public class User extends BaseEntity {
 
     public boolean hasCompletedOnboarding() {
         return onboardingCompletedAt != null;
+    }
+
+    public List<StudyGroupMember> getStudyGroupMembers() {
+        return Collections.unmodifiableList(studyGroupMembers);
+    }
+
+    public void addStudyGroupMember(StudyGroupMember studyGroupMember) {
+        studyGroupMembers.add(studyGroupMember);
     }
 }

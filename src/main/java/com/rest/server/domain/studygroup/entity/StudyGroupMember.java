@@ -51,6 +51,9 @@ public class StudyGroupMember extends BaseEntity {
     @Column(name = "status", nullable = false, length = 20)
     private StudyGroupMemberStatus status;
 
+    @Column(name = "git_root_folder", length = 200)
+    private String gitRootFolder;
+
     @Column(name = "expires_at")
     private Instant expiresAt;
 
@@ -59,16 +62,14 @@ public class StudyGroupMember extends BaseEntity {
 
     @Builder
     private StudyGroupMember(
-            User user,
-            StudyGroup studyGroup,
             StudyGroupRole role,
             StudyGroupMemberStatus status,
+            String gitRootFolder,
             Instant expiresAt,
             Instant joinedAt) {
-        this.user = Objects.requireNonNull(user);
-        this.studyGroup = Objects.requireNonNull(studyGroup);
         this.role = Objects.requireNonNull(role);
         this.status = Objects.requireNonNull(status);
+        this.gitRootFolder = gitRootFolder;
         this.expiresAt = expiresAt;
         this.joinedAt = joinedAt;
     }
@@ -78,15 +79,30 @@ public class StudyGroupMember extends BaseEntity {
             StudyGroup studyGroup,
             StudyGroupRole role,
             StudyGroupMemberStatus status,
+            String gitRootFolder,
             Instant expiresAt,
             Instant joinedAt) {
-        return StudyGroupMember.builder()
-                .user(user)
-                .studyGroup(studyGroup)
+        StudyGroupMember studyGroupMember = StudyGroupMember.builder()
                 .role(role)
                 .status(status)
+                .gitRootFolder(gitRootFolder)
                 .expiresAt(expiresAt)
                 .joinedAt(joinedAt)
                 .build();
+        studyGroupMember.associate(user, studyGroup);
+        return studyGroupMember;
+    }
+
+    public void associate(User user, StudyGroup studyGroup) {
+        if (this.user != null || this.studyGroup != null) {
+            throw new IllegalStateException("Study group member associations are already assigned");
+        }
+
+        User associatedUser = Objects.requireNonNull(user);
+        StudyGroup associatedStudyGroup = Objects.requireNonNull(studyGroup);
+        this.user = associatedUser;
+        this.studyGroup = associatedStudyGroup;
+        this.user.addStudyGroupMember(this);
+        this.studyGroup.addStudyGroupMember(this);
     }
 }

@@ -53,6 +53,7 @@ public class SecurityConfig {
                                 "/api/users/me",
                                 "/oauth2/authorization/**",
                                 "/api/auth/oauth2/callback/**",
+                                "/actuator/health/liveness",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**")
                         .permitAll()

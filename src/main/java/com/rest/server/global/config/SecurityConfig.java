@@ -88,6 +88,12 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration appleCallbackConfiguration = new CorsConfiguration();
+        appleCallbackConfiguration.setAllowedOrigins(List.of("https://appleid.apple.com"));
+        appleCallbackConfiguration.setAllowedMethods(List.of("POST"));
+        appleCallbackConfiguration.setAllowedHeaders(List.of("Content-Type"));
+        appleCallbackConfiguration.setAllowCredentials(true);
+
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(frontendUrl));
         configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
@@ -96,6 +102,7 @@ public class SecurityConfig {
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/auth/oauth2/callback/apple", appleCallbackConfiguration);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }

@@ -21,6 +21,7 @@ import com.rest.server.domain.auth.security.ApplicationAuthorizationRequestResol
 import com.rest.server.domain.auth.security.ApplicationOAuth2UserService;
 import com.rest.server.domain.auth.security.ApplicationOidcUserService;
 import com.rest.server.domain.auth.security.OAuthLoginSuccessHandler;
+import com.rest.server.domain.auth.security.OAuthLoginFailureHandler;
 
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class SecurityConfig {
     private final ApplicationOAuth2UserService oAuth2UserService;
     private final ApplicationOidcUserService oidcUserService;
     private final OAuthLoginSuccessHandler loginSuccessHandler;
+    private final OAuthLoginFailureHandler loginFailureHandler;
     private final OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> tokenResponseClient;
 
     @Value("${app.frontend-url}")
@@ -42,7 +44,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(cors -> {})
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/oauth2/callback/apple"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        "/api/auth/oauth2/callback/apple",
+                        "/api/mobile/auth/session"))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(sessionFixation -> sessionFixation.changeSessionId()))
@@ -51,6 +55,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/csrf",
                                 "/api/users/me",
+                                "/api/mobile/auth/oauth2/authorization/**",
+                                "/api/mobile/auth/session",
                                 "/oauth2/authorization/**",
                                 "/api/auth/oauth2/callback/**",
                                 "/actuator/health/liveness",
@@ -71,8 +77,7 @@ public class SecurityConfig {
                                 .userService(oAuth2UserService)
                                 .oidcUserService(oidcUserService))
                         .successHandler(loginSuccessHandler)
-                        .failureHandler((request, response, exception) ->
-                                response.sendRedirect(frontendUrl + "/login?error=oauth-login")))
+                        .failureHandler(loginFailureHandler))
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .invalidateHttpSession(true)

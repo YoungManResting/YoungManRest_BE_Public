@@ -16,18 +16,18 @@ spring:
     oauth2:
       client:
         registration:
-          # Start login at http://localhost:8080/oauth2/authorization/{registrationId}.
+          # Start login at http://127.0.0.1:3010/oauth2/authorization/{registrationId}.
           # Callbacks must land on the frontend origin (it proxies /api/* to this API),
           # otherwise the SESSION cookie is missing and login fails with
           # authorization_request_not_found.
           google:
             client-id: local-google-client-id
             client-secret: local-google-client-secret
-            redirect-uri: http://localhost:3010/api/auth/oauth2/callback/google
+            redirect-uri: http://127.0.0.1:3010/api/auth/oauth2/callback/google
           github:
             client-id: local-github-client-id
             client-secret: local-github-client-secret
-            redirect-uri: http://localhost:3010/api/auth/oauth2/callback/github
+            redirect-uri: http://127.0.0.1:3010/api/auth/oauth2/callback/github
           apple:
             client-id: com.example.local.service
             # Apple posts the callback cross-site, so it requires an HTTPS origin
@@ -42,7 +42,7 @@ server:
         secure: false
 
 app:
-  frontend-url: http://localhost:3010
+  frontend-url: http://127.0.0.1:3010
   github:
     install-url: https://github.com/apps/youngmanresting-dev/installations/new
   # Apple client secrets are signed per request from these values.

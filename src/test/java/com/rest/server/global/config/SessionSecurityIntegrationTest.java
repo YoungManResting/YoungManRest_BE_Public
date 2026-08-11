@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.time.Duration;
 
@@ -17,9 +18,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rest.server.domain.auth.dto.response.CsrfTokenResponse;
+import com.rest.server.domain.auth.service.MobileAuthService;
+import com.rest.server.domain.user.entity.User;
+import com.rest.server.domain.user.repository.UserRepository;
 import com.rest.server.global.support.ApiSupport;
 
 import jakarta.servlet.http.Cookie;
@@ -32,6 +38,12 @@ class SessionSecurityIntegrationTest extends ApiSupport {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private MobileAuthService mobileAuthService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Autowired
     private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
@@ -91,7 +103,7 @@ class SessionSecurityIntegrationTest extends ApiSupport {
                 .startsWith("https://github.com/login/oauth/authorize?")
                 .contains("code_challenge=")
                 .contains("code_challenge_method=S256")
-                .contains("redirect_uri=http://localhost:8080/api/auth/oauth2/callback/github");
+                .contains("redirect_uri=http://127.0.0.1:3010/api/auth/oauth2/callback/github");
         assertThat(sessionCookie).isNotNull();
         assertThat(stringRedisTemplate.hasKey("spring:session:sessions:" + sessionCookie.getValue()))
                 .isTrue();
@@ -107,7 +119,7 @@ class SessionSecurityIntegrationTest extends ApiSupport {
                                 org.hamcrest.Matchers.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"),
                                 org.hamcrest.Matchers.containsString("scope=openid%20profile%20email"),
                                 org.hamcrest.Matchers.containsString(
-                                        "redirect_uri=http://localhost:8080/api/auth/oauth2/callback/google"))));
+                                        "redirect_uri=http://127.0.0.1:3010/api/auth/oauth2/callback/google"))));
     }
 
     @Test
@@ -131,7 +143,7 @@ class SessionSecurityIntegrationTest extends ApiSupport {
                         .param("state", "invalid-state"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://appleid.apple.com"))
-                .andExpect(header().string("Location", "http://localhost:3010/login?error=oauth-login"));
+                .andExpect(header().string("Location", "http://127.0.0.1:3010/login?error=oauth-login"));
     }
 
     @Test
@@ -151,11 +163,82 @@ class SessionSecurityIntegrationTest extends ApiSupport {
     @Test
     void frontendOriginCanSendCredentialedCsrfRequests() throws Exception {
         mockMvc.perform(options("/api/auth/logout")
-                        .header("Origin", "http://localhost:3010")
+                        .header("Origin", "http://127.0.0.1:3010")
                         .header("Access-Control-Request-Method", "POST")
                         .header("Access-Control-Request-Headers", "X-CSRF-TOKEN"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3010"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://127.0.0.1:3010"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    void mobileSessionUsesHeaderAndIsIndependentFromWebSession() throws Exception {
+        User user = userRepository.save(User.create("모바일사용자"));
+        String state = "a".repeat(43);
+        String verifier = "b".repeat(64);
+        String challenge = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+                java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(verifier.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+        MockHttpSession loginSession = new MockHttpSession();
+        mobileAuthService.begin(loginSession, state, challenge, "rested-dev://auth/callback");
+        String redirectUrl = mobileAuthService.issueCode(loginSession, user.getId());
+        String code = org.springframework.web.util.UriComponentsBuilder.fromUriString(redirectUrl)
+                .build()
+                .getQueryParams()
+                .getFirst("code");
+
+        MvcResult exchangeResult = mockMvc.perform(post("/api/mobile/auth/session")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of(
+                                "code", code,
+                                "state", state,
+                                "codeVerifier", verifier))))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("X-Auth-Token"))
+                .andExpect(cookie().doesNotExist("SESSION"))
+                .andExpect(jsonPath("$.authenticated").value(true))
+                .andReturn();
+        String mobileSession = exchangeResult.getResponse().getHeader("X-Auth-Token");
+
+        mockMvc.perform(post("/api/mobile/auth/session")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(java.util.Map.of(
+                                "code", code,
+                                "state", state,
+                                "codeVerifier", verifier))))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult webCsrfResult = mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie webSession = webCsrfResult.getResponse().getCookie("SESSION");
+        CsrfTokenResponse webCsrf = objectMapper.readValue(
+                webCsrfResult.getResponse().getContentAsByteArray(),
+                CsrfTokenResponse.class);
+        mockMvc.perform(post("/api/auth/logout")
+                        .cookie(webSession)
+                        .header(webCsrf.headerName(), webCsrf.token()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/users/me").header("X-Auth-Token", mobileSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(true))
+                .andExpect(jsonPath("$.nickname").value("모바일사용자"));
+
+        MvcResult mobileCsrfResult = mockMvc.perform(get("/api/auth/csrf")
+                        .header("X-Auth-Token", mobileSession))
+                .andExpect(status().isOk())
+                .andReturn();
+        CsrfTokenResponse mobileCsrf = objectMapper.readValue(
+                mobileCsrfResult.getResponse().getContentAsByteArray(),
+                CsrfTokenResponse.class);
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("X-Auth-Token", mobileSession)
+                        .header(mobileCsrf.headerName(), mobileCsrf.token()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/users/me").header("X-Auth-Token", mobileSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(false));
     }
 }

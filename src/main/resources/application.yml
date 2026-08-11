@@ -16,13 +16,13 @@ spring:
             client-secret: ${GITHUB_CLIENT_SECRET:local-github-client-secret}
             client-authentication-method: client_secret_post
             authorization-grant-type: authorization_code
-            redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/auth/oauth2/callback/github}
+            redirect-uri: ${GITHUB_REDIRECT_URI:http://127.0.0.1:3010/api/auth/oauth2/callback/github}
             scope: ""
           google:
             client-id: ${GOOGLE_CLIENT_ID:local-google-client-id}
             client-secret: ${GOOGLE_CLIENT_SECRET:local-google-client-secret}
             authorization-grant-type: authorization_code
-            redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/auth/oauth2/callback/google}
+            redirect-uri: ${GOOGLE_REDIRECT_URI:http://127.0.0.1:3010/api/auth/oauth2/callback/google}
             scope: openid,profile,email
           apple:
             provider: apple
@@ -57,7 +57,9 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 app:
-  frontend-url: ${FRONTEND_URL:http://localhost:3010}
+  frontend-url: ${FRONTEND_URL:http://127.0.0.1:3010}
+  mobile:
+    redirect-uris: rested://auth/callback,rested-dev://auth/callback
   github:
     api-base-url: https://api.github.com
     install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}

@@ -31,8 +31,8 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 
 | Service | Production origin | Local development origin |
 | --- | --- | --- |
-| Frontend server | `https://쉬었음.com` | `http://localhost:3010` |
-| Backend API server | `https://api.쉬었음.com` | `http://localhost:8080` |
+| Frontend server | `https://쉬었음.com` | `http://127.0.0.1:3010` |
+| Backend API server | `https://api.쉬었음.com` | `http://127.0.0.1:8080` |
 
 - The frontend origin reverse-proxies `/api/*` and `/oauth2/*` to this API, so browser traffic reaches the backend same-origin and the `SESSION` cookie stays on the frontend origin. `api.쉬었음.com` is the API's own origin; allow credentialed CORS only for `app.frontend-url`.
 - Production runtime configuration must set `FRONTEND_URL=https://쉬었음.com`, each provider's callback to `https://쉬었음.com/api/auth/oauth2/callback/{registrationId}`, `SESSION_COOKIE_SECURE=true`, and `SESSION_COOKIE_SAME_SITE=None`.

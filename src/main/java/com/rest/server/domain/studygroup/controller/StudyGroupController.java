@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.studygroup.dto.request.StudyGroupCreateRequest;
 import com.rest.server.domain.studygroup.dto.request.StudyGroupUpdateRequest;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupCreateResponse;
 import com.rest.server.domain.studygroup.dto.response.StudyGroupListResponse;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.service.StudyGroupService;
@@ -45,15 +46,18 @@ public class StudyGroupController {
     }
 
     @PostMapping("/api/study-groups")
-    public ResponseEntity<Void> create(
+    public ResponseEntity<StudyGroupCreateResponse> create(
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestBody @Valid StudyGroupCreateRequest request) {
         if (principal == null || principal.userId() == null) {
             throw new RestApiException(StudyGroupErrorCode.UNAUTHENTICATED);
         }
 
-        studyGroupService.createStudyGroup(principal.userId(), request.name());
-        return ResponseEntity.status(201).build();
+        Long studyGroupId = studyGroupService.createStudyGroup(
+                principal.userId(),
+                request.name(),
+                request.description());
+        return ResponseEntity.status(201).body(new StudyGroupCreateResponse(studyGroupId));
     }
 
     @PatchMapping("/api/study-groups/{studyGroupId}")

@@ -14,7 +14,7 @@ class StudyGroupMemberTest {
     @Test
     void associatesUserAndStudyGroupWhenCreated() {
         User user = User.create("member");
-        StudyGroup studyGroup = StudyGroup.create("study");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
 
         StudyGroupMember member = createMember(user, studyGroup);
 
@@ -27,10 +27,10 @@ class StudyGroupMemberTest {
     @Test
     void cannotAssociateMoreThanOnce() {
         User user = User.create("member");
-        StudyGroup studyGroup = StudyGroup.create("study");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
         StudyGroupMember member = createMember(user, studyGroup);
 
-        assertThatThrownBy(() -> member.associate(User.create("other"), StudyGroup.create("other")))
+        assertThatThrownBy(() -> member.associate(User.create("other"), StudyGroup.create("other", "소개")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Study group member associations are already assigned");
     }

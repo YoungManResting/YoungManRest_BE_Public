@@ -32,18 +32,23 @@ public class StudyGroup extends BaseEntity {
     @Column(name = "name", nullable = false, length = 50)
     private String name;
 
+    @Column(name = "description", nullable = false, length = 500)
+    private String description;
+
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "studyGroup")
     private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();
 
     @Builder
-    private StudyGroup(String name) {
+    private StudyGroup(String name, String description) {
         this.name = Objects.requireNonNull(name);
+        this.description = Objects.requireNonNull(description);
     }
 
-    public static StudyGroup create(String name) {
+    public static StudyGroup create(String name, String description) {
         return StudyGroup.builder()
                 .name(name)
+                .description(description)
                 .build();
     }
 

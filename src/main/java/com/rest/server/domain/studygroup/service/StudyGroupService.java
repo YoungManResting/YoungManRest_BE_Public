@@ -41,7 +41,11 @@ public class StudyGroupService {
         boolean hasNext = results.size() > size;
         List<StudyGroupListItem> studyGroups = results.stream()
                 .limit(size)
-                .map(StudyGroupListItem::from)
+                .map(studyGroup -> StudyGroupListItem.from(
+                        studyGroup,
+                        studyGroupMemberRepository.countByStudyGroupIdAndStatusAndDeletedAtIsNull(
+                                studyGroup.getId(),
+                                StudyGroupMemberStatus.ACTIVE)))
                 .toList();
         Long nextCursor = hasNext ? studyGroups.getLast().studyGroupId() : null;
 
@@ -49,10 +53,10 @@ public class StudyGroupService {
     }
 
     @Transactional
-    public void createStudyGroup(Long userId, String name) {
+    public Long createStudyGroup(Long userId, String name, String description) {
     	User owner = userRepository.findById(userId)
     			.orElseThrow(() -> new RestApiException(UserErrorCode.NOT_FOUND_USER));
-        StudyGroup studyGroup = studyGroupRepository.save(StudyGroup.create(name));
+        StudyGroup studyGroup = studyGroupRepository.save(StudyGroup.create(name, description));
         StudyGroupMember ownerMembership = StudyGroupMember.create(
                 owner,
                 studyGroup,
@@ -62,6 +66,7 @@ public class StudyGroupService {
                 null,
                 Instant.now());
         studyGroupMemberRepository.save(ownerMembership);
+        return studyGroup.getId();
     }
 
     @Transactional

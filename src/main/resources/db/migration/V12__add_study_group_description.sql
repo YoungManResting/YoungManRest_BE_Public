@@ -1,0 +1,2 @@
+ALTER TABLE study_group
+    ADD COLUMN description VARCHAR(500) NOT NULL DEFAULT '';

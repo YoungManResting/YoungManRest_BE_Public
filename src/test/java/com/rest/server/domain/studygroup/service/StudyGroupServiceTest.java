@@ -51,6 +51,10 @@ class StudyGroupServiceTest {
         when(first.getName()).thenReturn("첫 번째");
         when(second.getId()).thenReturn(9L);
         when(second.getName()).thenReturn("두 번째");
+        when(studyGroupMemberRepository.countByStudyGroupIdAndStatusAndDeletedAtIsNull(
+                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(5L);
+        when(studyGroupMemberRepository.countByStudyGroupIdAndStatusAndDeletedAtIsNull(
+                9L, StudyGroupMemberStatus.ACTIVE)).thenReturn(4L);
         when(studyGroupRepository.findJoinedStudyGroups(
                 org.mockito.ArgumentMatchers.eq(1L),
                 org.mockito.ArgumentMatchers.eq(StudyGroupMemberStatus.ACTIVE),
@@ -62,6 +66,7 @@ class StudyGroupServiceTest {
 
         assertThat(response.studyGroups()).hasSize(2);
         assertThat(response.studyGroups().getFirst().studyGroupId()).isEqualTo(10L);
+        assertThat(response.studyGroups().getFirst().memberCount()).isEqualTo(5L);
         assertThat(response.nextCursor()).isEqualTo(9L);
         assertThat(response.hasNext()).isTrue();
     }
@@ -71,16 +76,22 @@ class StudyGroupServiceTest {
         User owner = User.create("owner");
         when(userRepository.findById(1L)).thenReturn(Optional.of(owner));
         when(studyGroupRepository.save(any(StudyGroup.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(invocation -> {
+                    StudyGroup studyGroup = invocation.getArgument(0);
+                    org.springframework.test.util.ReflectionTestUtils.setField(studyGroup, "id", 10L);
+                    return studyGroup;
+                });
 
-        studyGroupService.createStudyGroup(1L, "스터디 이름");
+        Long studyGroupId = studyGroupService.createStudyGroup(1L, "스터디 이름", "스터디 소개");
 
         ArgumentCaptor<StudyGroupMember> memberCaptor = ArgumentCaptor.forClass(StudyGroupMember.class);
         verify(studyGroupMemberRepository).save(memberCaptor.capture());
         StudyGroupMember member = memberCaptor.getValue();
 
         assertThat(member.getUser()).isSameAs(owner);
+        assertThat(studyGroupId).isEqualTo(10L);
         assertThat(member.getStudyGroup().getName()).isEqualTo("스터디 이름");
+        assertThat(member.getStudyGroup().getDescription()).isEqualTo("스터디 소개");
         assertThat(member.getRole()).isEqualTo(StudyGroupRole.OWNER);
         assertThat(member.getStatus()).isEqualTo(StudyGroupMemberStatus.ACTIVE);
         assertThat(member.getJoinedAt()).isNotNull();
@@ -89,7 +100,7 @@ class StudyGroupServiceTest {
     @Test
     void activeAdminCanUpdateStudyGroupName() {
         User admin = User.create("admin");
-        StudyGroup studyGroup = StudyGroup.create("기존 이름");
+        StudyGroup studyGroup = StudyGroup.create("기존 이름", "기존 소개");
         StudyGroupMember membership = StudyGroupMember.create(
                 admin,
                 studyGroup,
@@ -110,7 +121,7 @@ class StudyGroupServiceTest {
     @Test
     void ownerCanSoftDeleteStudyGroupAndMemberships() {
         User owner = User.create("owner");
-        StudyGroup studyGroup = StudyGroup.create("study");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
         StudyGroupMember membership = StudyGroupMember.create(
                 owner,
                 studyGroup,

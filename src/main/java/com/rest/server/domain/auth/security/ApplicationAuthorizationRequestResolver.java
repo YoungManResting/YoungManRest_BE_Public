@@ -2,7 +2,6 @@ package com.rest.server.domain.auth.security;
 
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
-import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.stereotype.Component;
@@ -38,9 +37,6 @@ public class ApplicationAuthorizationRequestResolver implements OAuth2Authorizat
         }
 
         OAuth2AuthorizationRequest.Builder builder = OAuth2AuthorizationRequest.from(authorizationRequest);
-        if (request.getRequestURI().endsWith("/github")) {
-            OAuth2AuthorizationRequestCustomizers.withPkce().accept(builder);
-        }
         if (request.getRequestURI().endsWith("/apple")) {
             builder.additionalParameters(parameters -> parameters.put("response_mode", "form_post"));
         }

@@ -1,0 +1,4 @@
+app:
+  judge:
+    base-url: ${JUDGE_BASE_URL}
+    token: ${JUDGE_INTERNAL_TOKEN}

@@ -1,6 +1,7 @@
 package com.rest.server.domain.studygroup.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,8 +25,11 @@ import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
+import com.rest.server.domain.file.repository.DocumentRepository;
+import com.rest.server.domain.folder.repository.FolderRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
+import com.rest.server.global.exception.RestApiException;
 
 @ExtendWith(MockitoExtension.class)
 class StudyGroupServiceTest {
@@ -39,6 +43,12 @@ class StudyGroupServiceTest {
     @Mock
     private StudyGroupMemberRepository studyGroupMemberRepository;
 
+    @Mock
+    private FolderRepository folderRepository;
+
+    @Mock
+    private DocumentRepository documentRepository;
+
     @InjectMocks
     private StudyGroupService studyGroupService;
 
@@ -47,6 +57,8 @@ class StudyGroupServiceTest {
         StudyGroup first = mock(StudyGroup.class);
         StudyGroup second = mock(StudyGroup.class);
         StudyGroup extra = mock(StudyGroup.class);
+        StudyGroupMember firstMembership = mock(StudyGroupMember.class);
+        StudyGroupMember secondMembership = mock(StudyGroupMember.class);
         when(first.getId()).thenReturn(10L);
         when(first.getName()).thenReturn("첫 번째");
         when(second.getId()).thenReturn(9L);
@@ -55,6 +67,12 @@ class StudyGroupServiceTest {
                 10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(5L);
         when(studyGroupMemberRepository.countByStudyGroupIdAndStatusAndDeletedAtIsNull(
                 9L, StudyGroupMemberStatus.ACTIVE)).thenReturn(4L);
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(firstMembership));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(9L, 1L))
+                .thenReturn(Optional.of(secondMembership));
+        when(firstMembership.getRole()).thenReturn(StudyGroupRole.OWNER);
+        when(secondMembership.getRole()).thenReturn(StudyGroupRole.MEMBER);
         when(studyGroupRepository.findJoinedStudyGroups(
                 org.mockito.ArgumentMatchers.eq(1L),
                 org.mockito.ArgumentMatchers.eq(StudyGroupMemberStatus.ACTIVE),
@@ -67,6 +85,7 @@ class StudyGroupServiceTest {
         assertThat(response.studyGroups()).hasSize(2);
         assertThat(response.studyGroups().getFirst().studyGroupId()).isEqualTo(10L);
         assertThat(response.studyGroups().getFirst().memberCount()).isEqualTo(5L);
+        assertThat(response.studyGroups().getFirst().isOwner()).isTrue();
         assertThat(response.nextCursor()).isEqualTo(9L);
         assertThat(response.hasNext()).isTrue();
     }
@@ -81,6 +100,7 @@ class StudyGroupServiceTest {
                     org.springframework.test.util.ReflectionTestUtils.setField(studyGroup, "id", 10L);
                     return studyGroup;
                 });
+        when(folderRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Long studyGroupId = studyGroupService.createStudyGroup(1L, "스터디 이름", "스터디 소개");
 
@@ -95,6 +115,78 @@ class StudyGroupServiceTest {
         assertThat(member.getRole()).isEqualTo(StudyGroupRole.OWNER);
         assertThat(member.getStatus()).isEqualTo(StudyGroupMemberStatus.ACTIVE);
         assertThat(member.getJoinedAt()).isNotNull();
+        verify(documentRepository, org.mockito.Mockito.times(2)).save(any());
+    }
+
+    @Test
+    void activeOwnerCanInviteUserByNickname() {
+        User owner = User.create("owner");
+        User invitedUser = User.create("invited");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
+        StudyGroupMember ownerMembership = StudyGroupMember.create(
+                owner,
+                studyGroup,
+                StudyGroupRole.OWNER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        org.springframework.test.util.ReflectionTestUtils.setField(invitedUser, "id", 2L);
+
+        when(studyGroupRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(studyGroup));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(ownerMembership));
+        when(userRepository.findByNicknameAndDeletedAtIsNull("invited"))
+                .thenReturn(List.of(invitedUser));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 2L))
+                .thenReturn(Optional.empty());
+
+        studyGroupService.inviteMember(1L, 10L, "invited");
+
+        ArgumentCaptor<StudyGroupMember> memberCaptor = ArgumentCaptor.forClass(StudyGroupMember.class);
+        verify(studyGroupMemberRepository).save(memberCaptor.capture());
+        assertThat(memberCaptor.getValue().getUser()).isSameAs(invitedUser);
+        assertThat(memberCaptor.getValue().getRole()).isEqualTo(StudyGroupRole.MEMBER);
+        assertThat(memberCaptor.getValue().getStatus()).isEqualTo(StudyGroupMemberStatus.PENDING);
+    }
+
+    @Test
+    void acceptsPendingInvitationForRecipient() {
+        User user = User.create("member");
+        StudyGroupMember invitation = StudyGroupMember.create(
+                user,
+                StudyGroup.create("study", "소개"),
+                StudyGroupRole.MEMBER,
+                StudyGroupMemberStatus.PENDING,
+                null,
+                null,
+                null);
+        when(studyGroupMemberRepository.findByIdAndUserIdAndStatusAndDeletedAtIsNull(
+                20L, 1L, StudyGroupMemberStatus.PENDING)).thenReturn(Optional.of(invitation));
+
+        studyGroupService.acceptInvitation(1L, 20L);
+
+        assertThat(invitation.getStatus()).isEqualTo(StudyGroupMemberStatus.ACTIVE);
+        assertThat(invitation.getJoinedAt()).isNotNull();
+    }
+
+    @Test
+    void rejectsPendingInvitationForRecipient() {
+        User user = User.create("member");
+        StudyGroupMember invitation = StudyGroupMember.create(
+                user,
+                StudyGroup.create("study", "소개"),
+                StudyGroupRole.MEMBER,
+                StudyGroupMemberStatus.PENDING,
+                null,
+                null,
+                null);
+        when(studyGroupMemberRepository.findByIdAndUserIdAndStatusAndDeletedAtIsNull(
+                20L, 1L, StudyGroupMemberStatus.PENDING)).thenReturn(Optional.of(invitation));
+
+        studyGroupService.rejectInvitation(1L, 20L);
+
+        assertThat(invitation.getStatus()).isEqualTo(StudyGroupMemberStatus.REJECTED);
     }
 
     @Test
@@ -138,5 +230,98 @@ class StudyGroupServiceTest {
 
         assertThat(studyGroup.isDeleted()).isTrue();
         assertThat(membership.isDeleted()).isTrue();
+    }
+
+    @Test
+    void ownerLeavingStudyTransfersOwnershipToTheNextJoinedMember() {
+        User owner = User.create("owner");
+        User nextMember = User.create("next");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
+        StudyGroupMember ownerMembership = StudyGroupMember.create(
+                owner,
+                studyGroup,
+                StudyGroupRole.OWNER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        StudyGroupMember nextMembership = StudyGroupMember.create(
+                nextMember,
+                studyGroup,
+                StudyGroupRole.MEMBER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(ownerMembership));
+        when(studyGroupMemberRepository
+                .findFirstByStudyGroupIdAndStatusAndUserIdNotAndDeletedAtIsNullOrderByJoinedAtAsc(
+                        10L,
+                        StudyGroupMemberStatus.ACTIVE,
+                        1L))
+                .thenReturn(Optional.of(nextMembership));
+
+        studyGroupService.leaveStudyGroup(1L, 10L);
+
+        assertThat(ownerMembership.isDeleted()).isTrue();
+        assertThat(nextMembership.getRole()).isEqualTo(StudyGroupRole.OWNER);
+    }
+
+    @Test
+    void loneOwnerCannotLeaveStudyGroup() {
+        User owner = User.create("owner");
+        StudyGroupMember ownerMembership = StudyGroupMember.create(
+                owner,
+                StudyGroup.create("study", "소개"),
+                StudyGroupRole.OWNER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(ownerMembership));
+        when(studyGroupMemberRepository
+                .findFirstByStudyGroupIdAndStatusAndUserIdNotAndDeletedAtIsNullOrderByJoinedAtAsc(
+                        10L,
+                        StudyGroupMemberStatus.ACTIVE,
+                        1L))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studyGroupService.leaveStudyGroup(1L, 10L))
+                .isInstanceOf(RestApiException.class);
+        assertThat(ownerMembership.isDeleted()).isFalse();
+    }
+
+    @Test
+    void ownerCanTransferStudyGroupOwnershipToAnActiveMember() {
+        User owner = User.create("owner");
+        User member = User.create("member");
+        StudyGroup studyGroup = StudyGroup.create("study", "소개");
+        StudyGroupMember ownerMembership = StudyGroupMember.create(
+                owner,
+                studyGroup,
+                StudyGroupRole.OWNER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        StudyGroupMember memberMembership = StudyGroupMember.create(
+                member,
+                studyGroup,
+                StudyGroupRole.MEMBER,
+                StudyGroupMemberStatus.ACTIVE,
+                null,
+                null,
+                Instant.now());
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(ownerMembership));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 2L))
+                .thenReturn(Optional.of(memberMembership));
+
+        studyGroupService.transferStudyGroupOwnership(1L, 10L, 2L);
+
+        assertThat(ownerMembership.getRole()).isEqualTo(StudyGroupRole.MEMBER);
+        assertThat(memberMembership.getRole()).isEqualTo(StudyGroupRole.OWNER);
     }
 }

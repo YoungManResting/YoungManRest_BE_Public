@@ -25,6 +25,8 @@ import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
+import com.rest.server.domain.file.repository.DocumentRepository;
+import com.rest.server.domain.folder.repository.FolderRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
 import com.rest.server.global.exception.RestApiException;
@@ -40,6 +42,12 @@ class StudyGroupServiceTest {
 
     @Mock
     private StudyGroupMemberRepository studyGroupMemberRepository;
+
+    @Mock
+    private FolderRepository folderRepository;
+
+    @Mock
+    private DocumentRepository documentRepository;
 
     @InjectMocks
     private StudyGroupService studyGroupService;
@@ -92,6 +100,7 @@ class StudyGroupServiceTest {
                     org.springframework.test.util.ReflectionTestUtils.setField(studyGroup, "id", 10L);
                     return studyGroup;
                 });
+        when(folderRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Long studyGroupId = studyGroupService.createStudyGroup(1L, "스터디 이름", "스터디 소개");
 
@@ -106,6 +115,7 @@ class StudyGroupServiceTest {
         assertThat(member.getRole()).isEqualTo(StudyGroupRole.OWNER);
         assertThat(member.getStatus()).isEqualTo(StudyGroupMemberStatus.ACTIVE);
         assertThat(member.getJoinedAt()).isNotNull();
+        verify(documentRepository, org.mockito.Mockito.times(2)).save(any());
     }
 
     @Test

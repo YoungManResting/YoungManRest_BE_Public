@@ -46,7 +46,8 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .csrf(csrf -> csrf.ignoringRequestMatchers(
                         "/api/auth/oauth2/callback/apple",
-                        "/api/mobile/auth/session"))
+                        "/api/mobile/auth/session",
+                        "/api/internal/collaboration/**"))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
                         .sessionFixation(sessionFixation -> sessionFixation.changeSessionId()))
@@ -57,6 +58,7 @@ public class SecurityConfig {
                                 "/api/users/me",
                                 "/api/mobile/auth/oauth2/authorization/**",
                                 "/api/mobile/auth/session",
+                                "/api/internal/collaboration/**",
                                 "/oauth2/authorization/**",
                                 "/api/auth/oauth2/callback/**",
                                 "/actuator/health/liveness",

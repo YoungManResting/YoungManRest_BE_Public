@@ -20,6 +20,10 @@ import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
+import com.rest.server.domain.file.entity.Document;
+import com.rest.server.domain.file.repository.DocumentRepository;
+import com.rest.server.domain.folder.entity.Folder;
+import com.rest.server.domain.folder.repository.FolderRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.exception.UserErrorCode;
 import com.rest.server.domain.user.repository.UserRepository;
@@ -34,6 +38,8 @@ public class StudyGroupService {
     private final UserRepository userRepository;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyGroupMemberRepository studyGroupMemberRepository;
+    private final FolderRepository folderRepository;
+    private final DocumentRepository documentRepository;
 
     @Transactional(readOnly = true)
     public StudyGroupListResponse getStudyGroups(Long userId, Long cursor, int size) {
@@ -74,6 +80,9 @@ public class StudyGroupService {
                 null,
                 Instant.now());
         studyGroupMemberRepository.save(ownerMembership);
+        Folder rootFolder = folderRepository.save(Folder.createRoot(owner, studyGroup, name));
+        documentRepository.save(Document.create(rootFolder, "README.md", "# " + name + "\n"));
+        documentRepository.save(Document.create(rootFolder, "일정.md", "# 일정\n"));
         return studyGroup.getId();
     }
 

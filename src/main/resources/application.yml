@@ -70,6 +70,13 @@ app:
   judge:
     base-url: ${JUDGE_BASE_URL:http://127.0.0.1:8090}
     token: ${JUDGE_INTERNAL_TOKEN:local-judge-token}
+  collaboration:
+    websocket-url: ${COLLABORATION_WEBSOCKET_URL:ws://127.0.0.1:1234}
+    token-secret: ${COLLABORATION_TOKEN_SECRET:local-collaboration-token-secret}
+    internal-secret: ${COLLABORATION_INTERNAL_SECRET:local-collaboration-internal-secret}
+  upstage:
+    base-url: https://api.upstage.ai/v1
+    api-key: ${UPSTAGE_API_KEY:}
 
 management:
   endpoint:

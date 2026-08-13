@@ -51,11 +51,23 @@ app:
     team-id: ""
     key-id: ""
     private-key-base64: ""
+  judge:
+    base-url: http://127.0.0.1:8090
+    token: local-judge-token
+  collaboration:
+    websocket-url: ws://127.0.0.1:1234
+    token-secret: local-collaboration-token-secret
+    internal-secret: local-collaboration-internal-secret
+  upstage:
+    base-url: https://api.upstage.ai/v1
+    api-key: local-upstage-api-key
 
 # Every value above can be supplied as an environment variable instead:
 # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
 # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI, GITHUB_APP_INSTALL_URL
 # APPLE_CLIENT_ID, APPLE_REDIRECT_URI, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_BASE64
 # FRONTEND_URL, SESSION_COOKIE_SAME_SITE, SESSION_COOKIE_SECURE
+# JUDGE_BASE_URL, JUDGE_INTERNAL_TOKEN
+# UPSTAGE_API_KEY
 # Testing the Apple form_post callback locally needs
 # SESSION_COOKIE_SECURE=true and SESSION_COOKIE_SAME_SITE=None over HTTPS.

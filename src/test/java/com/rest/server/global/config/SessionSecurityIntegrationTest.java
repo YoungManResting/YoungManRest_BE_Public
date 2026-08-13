@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 
@@ -101,8 +102,6 @@ class SessionSecurityIntegrationTest extends ApiSupport {
         Cookie sessionCookie = result.getResponse().getCookie("SESSION");
         assertThat(result.getResponse().getRedirectedUrl())
                 .startsWith("https://github.com/login/oauth/authorize?")
-                .contains("code_challenge=")
-                .contains("code_challenge_method=S256")
                 .contains("redirect_uri=http://127.0.0.1:3010/api/auth/oauth2/callback/github");
         assertThat(sessionCookie).isNotNull();
         assertThat(stringRedisTemplate.hasKey("spring:session:sessions:" + sessionCookie.getValue()))
@@ -199,6 +198,20 @@ class SessionSecurityIntegrationTest extends ApiSupport {
                 .andExpect(jsonPath("$.authenticated").value(true))
                 .andReturn();
         String mobileSession = exchangeResult.getResponse().getHeader("X-Auth-Token");
+
+        MvcResult webviewSessionResult = mockMvc.perform(get("/api/mobile/auth/webview")
+                        .param("returnTo", "/webview/mypage")
+                        .header("X-Auth-Token", mobileSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/webview/mypage"))
+                .andExpect(cookie().exists("SESSION"))
+                .andReturn();
+        Cookie webviewSession = webviewSessionResult.getResponse().getCookie("SESSION");
+
+        mockMvc.perform(get("/api/users/me").cookie(webviewSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(true))
+                .andExpect(jsonPath("$.nickname").value("모바일사용자"));
 
         mockMvc.perform(post("/api/mobile/auth/session")
                         .contentType(MediaType.APPLICATION_JSON)

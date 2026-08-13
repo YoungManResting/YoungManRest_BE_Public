@@ -8,6 +8,10 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
+import org.springframework.session.data.redis.RedisSessionRepository;
+import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +33,7 @@ import com.rest.server.domain.user.service.CurrentUserService;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +45,8 @@ public class MobileAuthController {
 
     private final MobileAuthService mobileAuthService;
     private final CurrentUserService currentUserService;
+    private final RedisSessionRepository sessionRepository;
+    private final CookieSerializer cookieSerializer;
 
     @GetMapping("/api/mobile/auth/oauth2/authorization/{provider}")
     public RedirectView begin(
@@ -93,5 +100,27 @@ public class MobileAuthController {
                 HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 securityContext);
         return currentUser;
+    }
+
+    @GetMapping("/api/mobile/auth/webview")
+    @SuppressWarnings("unchecked")
+    public RedirectView createWebviewSession(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @RequestParam String returnTo,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        if (principal == null || principal.userId() == null || !returnTo.startsWith("/webview/")) {
+            throw new RestApiException(MobileAuthErrorCode.INVALID_MOBILE_AUTH_REQUEST);
+        }
+
+        Session webviewSession = sessionRepository.createSession();
+        webviewSession.setAttribute(
+                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                SecurityContextHolder.getContext());
+        ((SessionRepository<Session>) (SessionRepository<?>) sessionRepository).save(webviewSession);
+        cookieSerializer.writeCookieValue(
+                new CookieSerializer.CookieValue(request, response, webviewSession.getId()));
+
+        return new RedirectView(returnTo);
     }
 }

@@ -105,4 +105,21 @@ public class StudyGroupMember extends BaseEntity {
         this.user.addStudyGroupMember(this);
         this.studyGroup.addStudyGroupMember(this);
     }
+
+    public void accept() {
+        this.status = StudyGroupMemberStatus.ACTIVE;
+        this.joinedAt = Instant.now();
+    }
+
+    public void reject() {
+        this.status = StudyGroupMemberStatus.REJECTED;
+    }
+
+    public void becomeOwner() {
+        this.role = StudyGroupRole.OWNER;
+    }
+
+    public void becomeMember() {
+        this.role = StudyGroupRole.MEMBER;
+    }
 }

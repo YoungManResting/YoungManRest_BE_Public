@@ -10,6 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rest.server.domain.studygroup.entity.StudyGroup;
 import com.rest.server.domain.studygroup.dto.response.StudyGroupListItem;
 import com.rest.server.domain.studygroup.dto.response.StudyGroupListResponse;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupInvitationListItem;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupInvitationListResponse;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupMemberListItem;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupMemberListResponse;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
@@ -45,7 +49,11 @@ public class StudyGroupService {
                         studyGroup,
                         studyGroupMemberRepository.countByStudyGroupIdAndStatusAndDeletedAtIsNull(
                                 studyGroup.getId(),
-                                StudyGroupMemberStatus.ACTIVE)))
+                                StudyGroupMemberStatus.ACTIVE),
+                        studyGroupMemberRepository
+                                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroup.getId(), userId)
+                                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN))
+                                .getRole()))
                 .toList();
         Long nextCursor = hasNext ? studyGroups.getLast().studyGroupId() : null;
 
@@ -67,6 +75,92 @@ public class StudyGroupService {
                 Instant.now());
         studyGroupMemberRepository.save(ownerMembership);
         return studyGroup.getId();
+    }
+
+    @Transactional
+    public void inviteMember(Long userId, Long studyGroupId, String nickname) {
+        StudyGroup studyGroup = studyGroupRepository.findByIdAndDeletedAtIsNull(studyGroupId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_STUDY_GROUP));
+        StudyGroupMember requester = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
+        if (requester.getStatus() != StudyGroupMemberStatus.ACTIVE
+                || (requester.getRole() != StudyGroupRole.OWNER && requester.getRole() != StudyGroupRole.ADMIN)) {
+            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
+        }
+
+        List<User> users = userRepository.findByNicknameAndDeletedAtIsNull(nickname);
+        if (users.isEmpty()) {
+            throw new RestApiException(UserErrorCode.NOT_FOUND_USER);
+        }
+        if (users.size() > 1) {
+            throw new RestApiException(StudyGroupErrorCode.INVALID_INVITATION);
+        }
+        User invitedUser = users.getFirst();
+        if (invitedUser.getId().equals(userId)
+                || studyGroupMemberRepository
+                        .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, invitedUser.getId())
+                        .isPresent()) {
+            throw new RestApiException(StudyGroupErrorCode.INVALID_INVITATION);
+        }
+
+        studyGroupMemberRepository.save(StudyGroupMember.create(
+                invitedUser,
+                studyGroup,
+                StudyGroupRole.MEMBER,
+                StudyGroupMemberStatus.PENDING,
+                null,
+                null,
+                null));
+    }
+
+    @Transactional(readOnly = true)
+    public StudyGroupInvitationListResponse getSentInvitations(Long userId, Long studyGroupId) {
+        assertCanManageStudyGroup(userId, studyGroupId);
+        return new StudyGroupInvitationListResponse(studyGroupMemberRepository
+                .findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByCreatedAtDesc(
+                        studyGroupId,
+                        StudyGroupMemberStatus.PENDING)
+                .stream()
+                .map(StudyGroupInvitationListItem::from)
+                .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public StudyGroupInvitationListResponse getReceivedInvitations(Long userId) {
+        return new StudyGroupInvitationListResponse(studyGroupMemberRepository
+                .findReceivedInvitations(userId, StudyGroupMemberStatus.PENDING)
+                .stream()
+                .map(StudyGroupInvitationListItem::from)
+                .toList());
+    }
+
+    @Transactional(readOnly = true)
+    public StudyGroupMemberListResponse getStudyGroupMembers(Long userId, Long studyGroupId) {
+        StudyGroupMember requester = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
+        if (requester.getStatus() != StudyGroupMemberStatus.ACTIVE) {
+            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
+        }
+
+        return new StudyGroupMemberListResponse(studyGroupMemberRepository
+                .findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
+                        studyGroupId,
+                        StudyGroupMemberStatus.ACTIVE)
+                .stream()
+                .map(StudyGroupMemberListItem::from)
+                .toList());
+    }
+
+    @Transactional
+    public void acceptInvitation(Long userId, Long invitationId) {
+        findPendingInvitation(userId, invitationId).accept();
+    }
+
+    @Transactional
+    public void rejectInvitation(Long userId, Long invitationId) {
+        findPendingInvitation(userId, invitationId).reject();
     }
 
     @Transactional
@@ -99,5 +193,67 @@ public class StudyGroupService {
 
         studyGroup.getStudyGroupMembers().forEach(StudyGroupMember::delete);
         studyGroup.delete();
+    }
+
+    @Transactional
+    public void leaveStudyGroup(Long userId, Long studyGroupId) {
+        StudyGroupMember member = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
+
+        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
+            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
+        }
+
+        if (member.getRole() == StudyGroupRole.OWNER) {
+            StudyGroupMember nextOwner = studyGroupMemberRepository
+                    .findFirstByStudyGroupIdAndStatusAndUserIdNotAndDeletedAtIsNullOrderByJoinedAtAsc(
+                            studyGroupId,
+                            StudyGroupMemberStatus.ACTIVE,
+                            userId)
+                    .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.CANNOT_LEAVE_STUDY_GROUP));
+            nextOwner.becomeOwner();
+        }
+
+        member.delete();
+    }
+
+    @Transactional
+    public void transferStudyGroupOwnership(Long userId, Long studyGroupId, Long nextOwnerUserId) {
+        StudyGroupMember owner = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
+        if (owner.getStatus() != StudyGroupMemberStatus.ACTIVE || owner.getRole() != StudyGroupRole.OWNER) {
+            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
+        }
+
+        StudyGroupMember nextOwner = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, nextOwnerUserId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.INVALID_OWNER_TRANSFER));
+        if (nextOwner.getStatus() != StudyGroupMemberStatus.ACTIVE || nextOwnerUserId.equals(userId)) {
+            throw new RestApiException(StudyGroupErrorCode.INVALID_OWNER_TRANSFER);
+        }
+
+        owner.becomeMember();
+        nextOwner.becomeOwner();
+    }
+
+    private void assertCanManageStudyGroup(Long userId, Long studyGroupId) {
+        StudyGroupMember member = studyGroupMemberRepository
+                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
+        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE
+                || (member.getRole() != StudyGroupRole.OWNER && member.getRole() != StudyGroupRole.ADMIN)) {
+            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
+        }
+    }
+
+    private StudyGroupMember findPendingInvitation(Long userId, Long invitationId) {
+        return studyGroupMemberRepository
+                .findByIdAndUserIdAndStatusAndDeletedAtIsNull(
+                        invitationId,
+                        userId,
+                        StudyGroupMemberStatus.PENDING)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_INVITATION));
     }
 }

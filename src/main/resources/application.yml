@@ -67,6 +67,9 @@ app:
     team-id: ${APPLE_TEAM_ID:}
     key-id: ${APPLE_KEY_ID:}
     private-key-base64: ${APPLE_PRIVATE_KEY_BASE64:}
+  judge:
+    base-url: ${JUDGE_BASE_URL:http://127.0.0.1:8090}
+    token: ${JUDGE_INTERNAL_TOKEN:local-judge-token}
 
 management:
   endpoint:

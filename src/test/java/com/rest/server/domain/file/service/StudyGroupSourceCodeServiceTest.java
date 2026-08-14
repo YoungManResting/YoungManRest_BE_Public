@@ -3,6 +3,7 @@ package com.rest.server.domain.file.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -88,6 +89,18 @@ class StudyGroupSourceCodeServiceTest {
                 .isInstanceOf(RestApiException.class)
                 .extracting(exception -> ((RestApiException) exception).getErrorCode())
                 .isEqualTo(StudyGroupErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void changesOnlyLanguageForOwner() {
+        mockActiveMember(1L);
+        SourceCode sourceCode = sourceCodeOwnedBy(1L);
+        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
+                .thenReturn(Optional.of(sourceCode));
+
+        sourceCodeService.updateLanguage(1L, 10L, 20L, "PYTHON");
+
+        verify(sourceCode).updateLanguage("PYTHON");
     }
 
     private void mockActiveMember(Long userId) {

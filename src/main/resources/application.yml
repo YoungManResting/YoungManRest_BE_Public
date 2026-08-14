@@ -70,6 +70,8 @@ app:
   judge:
     base-url: ${JUDGE_BASE_URL:http://127.0.0.1:8090}
     token: ${JUDGE_INTERNAL_TOKEN:local-judge-token}
+    client-key-store-base64: ${JUDGE_CLIENT_KEY_STORE_BASE64:}
+    client-key-store-password: ${JUDGE_CLIENT_KEY_STORE_PASSWORD:}
   collaboration:
     websocket-url: ${COLLABORATION_WEBSOCKET_URL:ws://127.0.0.1:1234}
     token-secret: ${COLLABORATION_TOKEN_SECRET:local-collaboration-token-secret}

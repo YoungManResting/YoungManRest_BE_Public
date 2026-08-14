@@ -1,9 +1,18 @@
 package com.rest.server.domain.codeexecution.service;
 
+import java.io.ByteArrayInputStream;
 import java.time.Duration;
+import java.net.http.HttpClient;
+import java.security.KeyStore;
+import java.util.Base64;
+
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -21,15 +30,52 @@ public class JudgeClient {
     public JudgeClient(
             RestClient.Builder restClientBuilder,
             @Value("${app.judge.base-url}") String baseUrl,
-            @Value("${app.judge.token}") String token) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(2));
-        requestFactory.setReadTimeout(Duration.ofSeconds(15));
+            @Value("${app.judge.token}") String token,
+            @Value("${app.judge.client-key-store-base64:}") String clientKeyStoreBase64,
+            @Value("${app.judge.client-key-store-password:}") String clientKeyStorePassword) {
+        if (baseUrl.isBlank()) {
+            throw new IllegalStateException("Judge base URL is required");
+        }
+        if (token.isBlank()) {
+            throw new IllegalStateException("Judge token is required");
+        }
+
+        ClientHttpRequestFactory requestFactory = createRequestFactory(clientKeyStoreBase64, clientKeyStorePassword);
         this.restClient = restClientBuilder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();
         this.token = token;
+    }
+
+    private ClientHttpRequestFactory createRequestFactory(String clientKeyStoreBase64, String clientKeyStorePassword) {
+        if (clientKeyStoreBase64.isBlank()) {
+            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+            requestFactory.setConnectTimeout(Duration.ofSeconds(2));
+            requestFactory.setReadTimeout(Duration.ofSeconds(15));
+            return requestFactory;
+        }
+
+        try {
+            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+            char[] password = clientKeyStorePassword.toCharArray();
+            keyStore.load(new ByteArrayInputStream(Base64.getDecoder().decode(clientKeyStoreBase64)), password);
+
+            KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            keyManagerFactory.init(keyStore, password);
+
+            SSLContext sslContext = SSLContext.getInstance("TLS");
+            sslContext.init(keyManagerFactory.getKeyManagers(), null, null);
+            HttpClient httpClient = HttpClient.newBuilder()
+                    .sslContext(sslContext)
+                    .connectTimeout(Duration.ofSeconds(2))
+                    .build();
+            JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+            requestFactory.setReadTimeout(Duration.ofSeconds(15));
+            return requestFactory;
+        } catch (Exception exception) {
+            throw new IllegalStateException("Judge client certificate could not be loaded", exception);
+        }
     }
 
     public JudgeResult execute(CodeExecutionRequest request) {
@@ -41,7 +87,7 @@ public class JudgeClient {
                     .retrieve()
                     .body(JudgeResult.class);
             return result == null ? JudgeResult.systemError() : result.sanitized();
-        } catch (RestClientException exception) {
+        } catch (RestClientException | IllegalArgumentException exception) {
             return JudgeResult.systemError();
         }
     }
@@ -59,7 +105,6 @@ public class JudgeClient {
             Integer exitCode,
             Long durationMs,
             boolean outputTruncated) {
-
         private static final int MAX_OUTPUT_CHARACTERS = 64 * 1024;
         private static final String GENERIC_ERROR = "코드를 실행하지 못했습니다. 잠시 후 다시 시도해 주세요.";
 

@@ -5,7 +5,6 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudyGroupSourceCodeService {
 
-    private static final Set<String> LANGUAGES = Set.of("JAVA", "PYTHON");
     private static final String JAVA_TEMPLATE = "public class Solution {\n    public static void main(String[] args) {\n    }\n}\n";
 
     private final SourceCodeRepository sourceCodeRepository;
@@ -95,9 +93,6 @@ public class StudyGroupSourceCodeService {
     @Transactional
     public void updateLanguage(Long userId, Long studyGroupId, Long sourceCodeId, String language) {
         assertActiveMember(userId, studyGroupId);
-        if (!LANGUAGES.contains(language)) {
-            throw new IllegalArgumentException("지원하지 않는 소스 코드 언어입니다.");
-        }
         SourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
         assertOwner(userId, sourceCode);
         sourceCode.updateLanguage(language);

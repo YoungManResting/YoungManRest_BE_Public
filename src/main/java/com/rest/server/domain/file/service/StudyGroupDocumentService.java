@@ -1,12 +1,8 @@
 package com.rest.server.domain.file.service;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -29,16 +25,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudyGroupDocumentService {
 
-    private static final Base64.Encoder URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
-
     private final DocumentRepository documentRepository;
     private final StudyGroupMemberRepository studyGroupMemberRepository;
+    private final CollaborationTokenService collaborationTokenService;
 
     @Value("${app.collaboration.websocket-url}")
     private String webSocketUrl;
-
-    @Value("${app.collaboration.token-secret}")
-    private String tokenSecret;
 
     @Value("${app.collaboration.internal-secret}")
     private String internalSecret;
@@ -64,10 +56,8 @@ public class StudyGroupDocumentService {
         assertActiveMember(userId, studyGroupId);
         findDocument(studyGroupId, documentId);
 
-        long expiresAt = Instant.now().plusSeconds(60).getEpochSecond();
-        String payload = "%d:%d:%d:%d".formatted(userId, studyGroupId, documentId, expiresAt);
-        String encodedPayload = URL_ENCODER.encodeToString(payload.getBytes(StandardCharsets.UTF_8));
-        String token = encodedPayload + "." + URL_ENCODER.encodeToString(sign(encodedPayload));
+        String token = collaborationTokenService.createToken(
+                userId, studyGroupId, "document", documentId, "write");
 
         return new CollaborationTicketResponse(webSocketUrl, "document-" + documentId, token);
     }
@@ -105,16 +95,6 @@ public class StudyGroupDocumentService {
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
         if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
             throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-    }
-
-    private byte[] sign(String payload) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(tokenSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception exception) {
-            throw new IllegalStateException("협업 토큰을 생성할 수 없습니다.", exception);
         }
     }
 

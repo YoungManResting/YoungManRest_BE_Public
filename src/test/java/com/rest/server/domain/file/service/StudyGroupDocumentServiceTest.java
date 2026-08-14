@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.argThat;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
 
@@ -36,13 +35,15 @@ class StudyGroupDocumentServiceTest {
     @Mock
     private StudyGroupMemberRepository studyGroupMemberRepository;
 
+    @Mock
+    private CollaborationTokenService collaborationTokenService;
+
     @InjectMocks
     private StudyGroupDocumentService documentService;
 
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(documentService, "webSocketUrl", "wss://collab.example.com");
-        ReflectionTestUtils.setField(documentService, "tokenSecret", "token-secret");
         ReflectionTestUtils.setField(documentService, "internalSecret", "internal-secret");
     }
 
@@ -54,14 +55,14 @@ class StudyGroupDocumentServiceTest {
         when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
                 .thenReturn(Optional.of(membership));
         when(documentRepository.findStudyGroupDocument(10L, 20L)).thenReturn(Optional.of(document));
+        when(collaborationTokenService.createToken(1L, 10L, "document", 20L, "write"))
+                .thenReturn("ticket");
 
         var ticket = documentService.createTicket(1L, 10L, 20L);
 
         assertThat(ticket.webSocketUrl()).isEqualTo("wss://collab.example.com");
         assertThat(ticket.documentName()).isEqualTo("document-20");
-        String encodedPayload = ticket.token().substring(0, ticket.token().indexOf('.'));
-        String payload = new String(Base64.getUrlDecoder().decode(encodedPayload), StandardCharsets.UTF_8);
-        assertThat(payload).startsWith("1:10:20:");
+        assertThat(ticket.token()).isEqualTo("ticket");
     }
 
     @Test

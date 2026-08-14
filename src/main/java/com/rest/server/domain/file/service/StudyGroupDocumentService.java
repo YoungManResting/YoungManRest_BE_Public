@@ -45,12 +45,6 @@ public class StudyGroupDocumentService {
         return new StudyGroupDocumentListResponse(documents);
     }
 
-    @Transactional
-    public void updateContent(Long userId, Long studyGroupId, Long documentId, String content) {
-        assertActiveMember(userId, studyGroupId);
-        findDocument(studyGroupId, documentId).updateContent(content);
-    }
-
     @Transactional(readOnly = true)
     public CollaborationTicketResponse createTicket(Long userId, Long studyGroupId, Long documentId) {
         assertActiveMember(userId, studyGroupId);

@@ -60,6 +60,7 @@ src/main/java/com/rest/server/
 
 src/main/resources/
 ├── application.yml
+├── application-prod.yml
 ├── application-local.yml.example
 └── db/migration/V<version>__<description>.sql
 
@@ -69,7 +70,7 @@ src/test/java/com/rest/server/
 └── global/support/     # ApiSupport, DataJpaSupport, TestContainerSupport
 ```
 
-- Existing domains: `auth`, `comment`, `file`, `folder`, `github`, `studygroup`, `user`. Not every domain needs every subpackage; add one only when it holds a class.
+- Not every domain needs every subpackage; add one only when it holds a class.
 - `domain/auth/security/` holds the Spring Security integration points (`ApplicationUserPrincipal`, OAuth2/OIDC user services, `OAuthLoginSuccessHandler`, `AppleClientSecretGenerator`). Keep Spring Security wiring there rather than in `global/config/`, which owns `SecurityConfig` and `SessionConfig`.
 - Put a domain enum in `entity/` next to the entity that owns it. `studygroup` groups several in `entity/enums/`; follow the surrounding package when adding to an existing domain.
 

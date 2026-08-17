@@ -5,6 +5,13 @@ spring:
     default: local
   flyway:
     enabled: true
+  jackson:
+    time-zone: UTC
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
   session:
     timeout: 7d
   security:
@@ -57,6 +64,7 @@ server:
         secure: ${SESSION_COOKIE_SECURE:false}
 
 app:
+  business-time-zone: Asia/Seoul
   frontend-url: ${FRONTEND_URL:http://127.0.0.1:3010}
   mobile:
     redirect-uris: rested://auth/callback,rested-dev://auth/callback

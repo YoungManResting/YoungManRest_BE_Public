@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.view.RedirectView;
 
 import com.rest.server.domain.auth.dto.request.MobileSessionRequest;
 import com.rest.server.domain.auth.dto.response.MobileLoginCompleteResponse;
@@ -113,7 +112,7 @@ public class MobileAuthController {
 
     @GetMapping("/api/mobile/auth/webview")
     @SuppressWarnings("unchecked")
-    public RedirectView createWebviewSession(
+    public ResponseEntity<Void> createWebviewSession(
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestParam String returnTo,
             HttpServletRequest request,
@@ -130,6 +129,8 @@ public class MobileAuthController {
         cookieSerializer.writeCookieValue(
                 new CookieSerializer.CookieValue(request, response, webviewSession.getId()));
 
-        return new RedirectView(returnTo);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.LOCATION, frontendUrl + returnTo)
+                .build();
     }
 }

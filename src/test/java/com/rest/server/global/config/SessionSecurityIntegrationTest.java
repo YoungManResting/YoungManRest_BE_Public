@@ -52,6 +52,9 @@ class SessionSecurityIntegrationTest extends ApiSupport {
     @Value("${spring.session.timeout}")
     private Duration sessionTimeout;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     @BeforeEach
     void clearRedis() {
         stringRedisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Void>) connection -> {
@@ -213,7 +216,7 @@ class SessionSecurityIntegrationTest extends ApiSupport {
                         .param("returnTo", "/webview/mypage")
                         .header("X-Auth-Token", mobileSession))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/webview/mypage"))
+                .andExpect(redirectedUrl(frontendUrl + "/webview/mypage"))
                 .andExpect(cookie().exists("SESSION"))
                 .andReturn();
         Cookie webviewSession = webviewSessionResult.getResponse().getCookie("SESSION");

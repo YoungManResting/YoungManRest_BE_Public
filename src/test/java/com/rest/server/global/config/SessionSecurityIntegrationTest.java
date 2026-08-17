@@ -109,6 +109,16 @@ class SessionSecurityIntegrationTest extends ApiSupport {
     }
 
     @Test
+    void mobileAuthorizationRedirectStaysOnFrontendOrigin() throws Exception {
+        mockMvc.perform(get("/api/mobile/auth/oauth2/authorization/google")
+                        .param("state", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+                        .param("code_challenge", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+                        .param("redirect_uri", "rested-dev://auth/callback"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("http://127.0.0.1:3010/oauth2/authorization/google"));
+    }
+
+    @Test
     void googleAuthorizationUsesOidcAndCommonCallback() throws Exception {
         mockMvc.perform(get("/oauth2/authorization/google"))
                 .andExpect(status().is3xxRedirection())

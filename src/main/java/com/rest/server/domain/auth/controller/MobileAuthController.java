@@ -2,6 +2,10 @@ package com.rest.server.domain.auth.controller;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -48,8 +52,11 @@ public class MobileAuthController {
     private final RedisSessionRepository sessionRepository;
     private final CookieSerializer cookieSerializer;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     @GetMapping("/api/mobile/auth/oauth2/authorization/{provider}")
-    public RedirectView begin(
+    public ResponseEntity<Void> begin(
             @PathVariable String provider,
             @RequestParam String state,
             @RequestParam("code_challenge") String codeChallenge,
@@ -62,7 +69,9 @@ public class MobileAuthController {
             throw new RestApiException(MobileAuthErrorCode.INVALID_MOBILE_AUTH_REQUEST);
         }
         mobileAuthService.begin(request.getSession(true), state, codeChallenge, redirectUri);
-        return new RedirectView("/oauth2/authorization/" + registrationId);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.LOCATION, frontendUrl + "/oauth2/authorization/" + registrationId)
+                .build();
     }
 
     @PostMapping("/api/mobile/auth/complete")

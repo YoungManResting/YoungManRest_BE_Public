@@ -46,6 +46,9 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "last_active_at")
+    private Instant lastActiveAt;
+
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "user")
     private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();

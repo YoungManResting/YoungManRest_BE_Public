@@ -61,6 +61,7 @@ public class SecurityConfig {
                                 "/api/internal/collaboration/**",
                                 "/oauth2/authorization/**",
                                 "/api/auth/oauth2/callback/**",
+                                "/api/forms/**",
                                 "/actuator/health/liveness",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**")

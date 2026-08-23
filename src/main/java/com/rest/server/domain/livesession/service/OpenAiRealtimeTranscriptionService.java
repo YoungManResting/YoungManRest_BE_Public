@@ -53,10 +53,12 @@ public class OpenAiRealtimeTranscriptionService {
     public String createSession(String sdp) {
         HttpHeaders sdpHeaders = new HttpHeaders();
         sdpHeaders.setContentType(MediaType.valueOf("application/sdp"));
+        HttpHeaders sessionHeaders = new HttpHeaders();
+        sessionHeaders.setContentType(MediaType.APPLICATION_JSON);
 
         MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
         parts.add("sdp", new HttpEntity<>(sdp, sdpHeaders));
-        parts.add("session", SESSION_CONFIG);
+        parts.add("session", new HttpEntity<>(SESSION_CONFIG, sessionHeaders));
 
         try {
             return restClient.post()

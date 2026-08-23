@@ -61,6 +61,8 @@ app:
   upstage:
     base-url: https://api.upstage.ai/v1
     api-key: local-upstage-api-key
+  openai:
+    api-key: local-openai-api-key
 
 # Every value above can be supplied as an environment variable instead:
 # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
@@ -68,6 +70,6 @@ app:
 # APPLE_CLIENT_ID, APPLE_REDIRECT_URI, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_BASE64
 # FRONTEND_URL, SESSION_COOKIE_SAME_SITE, SESSION_COOKIE_SECURE
 # JUDGE_BASE_URL, JUDGE_INTERNAL_TOKEN
-# UPSTAGE_API_KEY
+# UPSTAGE_API_KEY, OPENAI_API_KEY
 # Testing the Apple form_post callback locally needs
 # SESSION_COOKIE_SECURE=true and SESSION_COOKIE_SAME_SITE=None over HTTPS.

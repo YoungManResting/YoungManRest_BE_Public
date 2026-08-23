@@ -43,21 +43,22 @@ public class LiveSessionController {
     public LiveSessionResponse requireAccess(
             @PathVariable String sessionSlug,
             HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        String authorizedAccessKey = session == null
-                ? null
-                : (String) session.getAttribute(LiveSessionService.PARTICIPANT_SESSION_ATTRIBUTE);
-        return liveSessionService.requireParticipantAccess(sessionSlug, authorizedAccessKey);
+        return liveSessionService.requireParticipantAccess(
+                sessionSlug,
+                getParticipantAccessKey(httpRequest));
     }
 
     @PostMapping("/api/live-sessions/{sessionSlug}/join")
     public ChimeJoinResponse join(
             @PathVariable String sessionSlug,
             HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        String authorizedAccessKey = session == null
+        return liveSessionService.join(sessionSlug, getParticipantAccessKey(httpRequest));
+    }
+
+    private String getParticipantAccessKey(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null
                 ? null
                 : (String) session.getAttribute(LiveSessionService.PARTICIPANT_SESSION_ATTRIBUTE);
-        return liveSessionService.join(sessionSlug, authorizedAccessKey);
     }
 }

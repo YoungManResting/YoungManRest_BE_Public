@@ -1,0 +1,112 @@
+package com.rest.server.domain.livesession.service;
+
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.rest.server.domain.livesession.dto.response.ChimeJoinResponse;
+import com.rest.server.domain.livesession.exception.LiveSessionErrorCode;
+import com.rest.server.global.exception.RestApiException;
+
+import lombok.RequiredArgsConstructor;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.chimesdkmeetings.ChimeSdkMeetingsClient;
+import software.amazon.awssdk.services.chimesdkmeetings.model.Attendee;
+import software.amazon.awssdk.services.chimesdkmeetings.model.AttendeeCapabilities;
+import software.amazon.awssdk.services.chimesdkmeetings.model.ContentFeatures;
+import software.amazon.awssdk.services.chimesdkmeetings.model.ContentResolution;
+import software.amazon.awssdk.services.chimesdkmeetings.model.CreateAttendeeRequest;
+import software.amazon.awssdk.services.chimesdkmeetings.model.CreateMeetingRequest;
+import software.amazon.awssdk.services.chimesdkmeetings.model.DeleteMeetingRequest;
+import software.amazon.awssdk.services.chimesdkmeetings.model.GetMeetingRequest;
+import software.amazon.awssdk.services.chimesdkmeetings.model.Meeting;
+import software.amazon.awssdk.services.chimesdkmeetings.model.MeetingFeaturesConfiguration;
+import software.amazon.awssdk.services.chimesdkmeetings.model.MediaCapabilities;
+
+@Service
+@RequiredArgsConstructor
+public class ChimeMeetingService {
+
+    private final ChimeSdkMeetingsClient chimeClient;
+
+    @Value("${app.live.chime-region}")
+    private String mediaRegion;
+
+    public CreatedMeeting createPresenterMeeting() {
+        try {
+            Meeting meeting = chimeClient.createMeeting(CreateMeetingRequest.builder()
+                    .clientRequestToken(UUID.randomUUID().toString())
+                    .externalMeetingId("live-" + UUID.randomUUID())
+                    .mediaRegion(mediaRegion)
+                    .meetingFeatures(MeetingFeaturesConfiguration.builder()
+                            .content(ContentFeatures.builder()
+                                    .maxResolution(ContentResolution.FHD)
+                                    .build())
+                            .build())
+                    .build()).meeting();
+
+            Attendee attendee = createAttendee(
+                    meeting.meetingId(),
+                    "presenter-" + UUID.randomUUID(),
+                    AttendeeCapabilities.builder()
+                            .audio(MediaCapabilities.NONE)
+                            .video(MediaCapabilities.SEND_RECEIVE)
+                            .content(MediaCapabilities.SEND)
+                            .build());
+
+            return new CreatedMeeting(
+                    meeting.meetingId(),
+                    ChimeJoinResponse.from(meeting, attendee));
+        } catch (SdkException exception) {
+            throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
+        }
+    }
+
+    public ChimeJoinResponse createViewer(String meetingId) {
+        try {
+            Meeting meeting = chimeClient.getMeeting(GetMeetingRequest.builder()
+                    .meetingId(meetingId)
+                    .build()).meeting();
+            Attendee attendee = createAttendee(
+                    meetingId,
+                    "viewer-" + UUID.randomUUID(),
+                    AttendeeCapabilities.builder()
+                            .audio(MediaCapabilities.NONE)
+                            .video(MediaCapabilities.RECEIVE)
+                            .content(MediaCapabilities.RECEIVE)
+                            .build());
+            return ChimeJoinResponse.from(meeting, attendee);
+        } catch (SdkException exception) {
+            throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
+        }
+    }
+
+    public void deleteMeeting(String meetingId) {
+        if (meetingId == null) return;
+
+        try {
+            chimeClient.deleteMeeting(DeleteMeetingRequest.builder()
+                    .meetingId(meetingId)
+                    .build());
+        } catch (SdkException exception) {
+            throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
+        }
+    }
+
+    private Attendee createAttendee(
+            String meetingId,
+            String externalUserId,
+            AttendeeCapabilities capabilities) {
+        return chimeClient.createAttendee(CreateAttendeeRequest.builder()
+                .meetingId(meetingId)
+                .externalUserId(externalUserId)
+                .capabilities(capabilities)
+                .build()).attendee();
+    }
+
+    public record CreatedMeeting(
+            String meetingId,
+            ChimeJoinResponse join) {
+    }
+}

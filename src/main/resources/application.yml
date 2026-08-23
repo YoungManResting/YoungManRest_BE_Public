@@ -87,6 +87,11 @@ app:
   upstage:
     base-url: https://api.upstage.ai/v1
     api-key: ${UPSTAGE_API_KEY:}
+  openai:
+    base-url: https://api.openai.com
+    api-key: ${OPENAI_API_KEY:}
+  live:
+    chime-region: ${AWS_REGION:ap-northeast-2}
 
 management:
   endpoint:

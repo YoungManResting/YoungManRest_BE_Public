@@ -15,7 +15,7 @@ import org.springframework.web.client.RestClient;
 class OpenAiRealtimeTranscriptionServiceTest {
 
     @Test
-    void sendsSessionConfigurationAsJsonMultipartPart() {
+    void sendsSessionConfigurationUsingBrowserFormDataWireFormat() {
         RestClient.Builder restClientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder).build();
         OpenAiRealtimeTranscriptionService service = new OpenAiRealtimeTranscriptionService(
@@ -27,12 +27,15 @@ class OpenAiRealtimeTranscriptionServiceTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(request -> {
                     String body = ((MockClientHttpRequest) request).getBodyAsString();
+                    assertThat(request.getHeaders().getContentType())
+                            .isNotNull()
+                            .extracting(MediaType::getType, MediaType::getSubtype)
+                            .containsExactly("multipart", "form-data");
                     assertThat(body)
                             .contains("name=\"sdp\"")
-                            .contains("Content-Type: application/sdp")
                             .contains("name=\"session\"")
-                            .contains("Content-Type: application/json")
-                            .contains("\"model\": \"gpt-live-transcribe\"");
+                            .contains("\"model\": \"gpt-live-transcribe\"")
+                            .doesNotContain("Content-Type:");
                 })
                 .andRespond(withSuccess("answer-sdp", MediaType.valueOf("application/sdp")));
 

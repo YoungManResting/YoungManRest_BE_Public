@@ -1,14 +1,14 @@
 package com.rest.server.domain.livesession.service;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import com.rest.server.domain.livesession.exception.LiveSessionErrorCode;
 import com.rest.server.global.exception.RestApiException;
@@ -51,24 +51,29 @@ public class OpenAiRealtimeTranscriptionService {
     }
 
     public String createSession(String sdp) {
-        HttpHeaders sdpHeaders = new HttpHeaders();
-        sdpHeaders.setContentType(MediaType.valueOf("application/sdp"));
-        HttpHeaders sessionHeaders = new HttpHeaders();
-        sessionHeaders.setContentType(MediaType.APPLICATION_JSON);
-
-        MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
-        parts.add("sdp", new HttpEntity<>(sdp, sdpHeaders));
-        parts.add("session", new HttpEntity<>(SESSION_CONFIG, sessionHeaders));
+        String boundary = "----OpenAIFormBoundary" + UUID.randomUUID();
+        byte[] body = createMultipartBody(boundary, sdp);
 
         try {
             return restClient.post()
                     .uri("/v1/realtime/calls")
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(parts)
+                    .contentType(MediaType.parseMediaType("multipart/form-data; boundary=" + boundary))
+                    .body(body)
                     .retrieve()
                     .body(String.class);
         } catch (RestClientException exception) {
             throw new RestApiException(LiveSessionErrorCode.TRANSCRIPTION_UNAVAILABLE);
         }
+    }
+
+    private byte[] createMultipartBody(String boundary, String sdp) {
+        return ("--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"sdp\"\r\n\r\n"
+                + sdp + "\r\n"
+                + "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"session\"\r\n\r\n"
+                + SESSION_CONFIG + "\r\n"
+                + "--" + boundary + "--\r\n")
+                .getBytes(StandardCharsets.UTF_8);
     }
 }

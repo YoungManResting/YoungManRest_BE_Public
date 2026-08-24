@@ -53,14 +53,7 @@ public class ChimeMeetingService {
                             .build())
                     .build()).meeting();
 
-            Attendee attendee = createAttendee(
-                    meeting.meetingId(),
-                    "presenter-" + UUID.randomUUID(),
-                    AttendeeCapabilities.builder()
-                            .audio(MediaCapabilities.NONE)
-                            .video(MediaCapabilities.NONE)
-                            .content(MediaCapabilities.SEND)
-                            .build());
+            Attendee attendee = createPresenterAttendee(meeting.meetingId());
 
             return new CreatedMeeting(
                     meeting.meetingId(),
@@ -82,6 +75,19 @@ public class ChimeMeetingService {
                             .content(MediaCapabilities.RECEIVE)
                             .build());
             return ChimeJoinResponse.from(toMeetingResponse(liveSession), attendee);
+        } catch (SdkException exception) {
+            throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
+        }
+    }
+
+    public CreatedMeeting resumePresenterMeeting(LiveSession liveSession) {
+        try {
+            Attendee attendee = createPresenterAttendee(liveSession.getChimeMeetingId());
+            return new CreatedMeeting(
+                    liveSession.getChimeMeetingId(),
+                    ChimeJoinResponse.from(toMeetingResponse(liveSession), attendee));
+        } catch (NotFoundException exception) {
+            return createPresenterMeeting();
         } catch (SdkException exception) {
             throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
         }
@@ -122,6 +128,17 @@ public class ChimeMeetingService {
                 .externalUserId(externalUserId)
                 .capabilities(capabilities)
                 .build()).attendee();
+    }
+
+    private Attendee createPresenterAttendee(String meetingId) {
+        return createAttendee(
+                meetingId,
+                "presenter-" + UUID.randomUUID(),
+                AttendeeCapabilities.builder()
+                        .audio(MediaCapabilities.NONE)
+                        .video(MediaCapabilities.NONE)
+                        .content(MediaCapabilities.SEND)
+                        .build());
     }
 
     private MeetingResponse toMeetingResponse(LiveSession liveSession) {

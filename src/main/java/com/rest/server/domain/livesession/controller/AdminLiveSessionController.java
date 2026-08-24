@@ -54,6 +54,13 @@ public class AdminLiveSessionController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/api/admin/live-sessions/{sessionSlug}/resume")
+    public LiveSessionStartResponse resume(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable String sessionSlug) {
+        return liveSessionService.resume(requireUserId(principal), sessionSlug);
+    }
+
     private Long requireUserId(ApplicationUserPrincipal principal) {
         if (principal == null || principal.userId() == null) {
             throw new RestApiException(LiveSessionErrorCode.UNAUTHENTICATED);

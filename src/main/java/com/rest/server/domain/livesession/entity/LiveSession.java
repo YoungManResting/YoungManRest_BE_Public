@@ -136,6 +136,13 @@ public class LiveSession extends BaseEntity {
         this.endedAt = Instant.now();
     }
 
+    public void replaceChimeMeeting(
+            String chimeMeetingId,
+            ChimeMeetingPlacement chimeMeetingPlacement) {
+        this.chimeMeetingId = chimeMeetingId;
+        updateChimeMeetingPlacement(chimeMeetingPlacement);
+    }
+
     private void updateChimeMeetingPlacement(ChimeMeetingPlacement placement) {
         this.chimeMediaRegion = placement.mediaRegion();
         this.chimeAudioFallbackUrl = placement.audioFallbackUrl();

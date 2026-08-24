@@ -7,9 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
-
 import com.rest.server.domain.livesession.exception.LiveSessionErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
@@ -27,12 +24,7 @@ public class OpenAiRealtimeTranscriptionService {
                     "delay": "low",
                     "prompt": "한국어 라이브 발표 내용입니다."
                   },
-                  "turn_detection": {
-                    "type": "server_vad",
-                    "threshold": 0.5,
-                    "prefix_padding_ms": 300,
-                    "silence_duration_ms": 500
-                  }
+                  "turn_detection": null
                 }
               }
             }
@@ -51,14 +43,22 @@ public class OpenAiRealtimeTranscriptionService {
     }
 
     public String createSession(String sdp) {
-        String boundary = "----OpenAIFormBoundary" + UUID.randomUUID();
-        byte[] body = createMultipartBody(boundary, sdp);
-
         try {
+            ClientSecretResponse clientSecret = restClient.post()
+                    .uri("/v1/realtime/client_secrets")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"session\":" + SESSION_CONFIG + "}")
+                    .retrieve()
+                    .body(ClientSecretResponse.class);
+            if (clientSecret == null || clientSecret.value() == null || clientSecret.value().isBlank()) {
+                throw new RestApiException(LiveSessionErrorCode.TRANSCRIPTION_UNAVAILABLE);
+            }
+
             return restClient.post()
                     .uri("/v1/realtime/calls")
-                    .contentType(MediaType.parseMediaType("multipart/form-data; boundary=" + boundary))
-                    .body(body)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + clientSecret.value())
+                    .contentType(MediaType.valueOf("application/sdp"))
+                    .body(sdp)
                     .retrieve()
                     .body(String.class);
         } catch (RestClientException exception) {
@@ -66,14 +66,6 @@ public class OpenAiRealtimeTranscriptionService {
         }
     }
 
-    private byte[] createMultipartBody(String boundary, String sdp) {
-        return ("--" + boundary + "\r\n"
-                + "Content-Disposition: form-data; name=\"sdp\"\r\n\r\n"
-                + sdp + "\r\n"
-                + "--" + boundary + "\r\n"
-                + "Content-Disposition: form-data; name=\"session\"\r\n\r\n"
-                + SESSION_CONFIG + "\r\n"
-                + "--" + boundary + "--\r\n")
-                .getBytes(StandardCharsets.UTF_8);
+    private record ClientSecretResponse(String value) {
     }
 }

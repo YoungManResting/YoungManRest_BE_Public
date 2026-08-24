@@ -15,7 +15,7 @@ import org.springframework.web.client.RestClient;
 class OpenAiRealtimeTranscriptionServiceTest {
 
     @Test
-    void sendsSessionConfigurationUsingBrowserFormDataWireFormat() {
+    void createsTranscriptionClientSecretBeforeSendingSdpOffer() {
         RestClient.Builder restClientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder).build();
         OpenAiRealtimeTranscriptionService service = new OpenAiRealtimeTranscriptionService(
@@ -23,21 +23,31 @@ class OpenAiRealtimeTranscriptionServiceTest {
                 "https://api.openai.com",
                 "test-key");
 
+        server.expect(requestTo("https://api.openai.com/v1/realtime/client_secrets"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(request -> {
+                    String body = ((MockClientHttpRequest) request).getBodyAsString();
+                    assertThat(request.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_JSON);
+                    assertThat(request.getHeaders().getFirst("Authorization")).isEqualTo("Bearer test-key");
+                    assertThat(body)
+                            .contains("\"type\": \"transcription\"")
+                            .contains("\"model\": \"gpt-live-transcribe\"")
+                            .contains("\"turn_detection\": null")
+                            .doesNotContain("server_vad");
+                })
+                .andRespond(withSuccess("{\"value\":\"ephemeral-key\"}", MediaType.APPLICATION_JSON));
+
         server.expect(requestTo("https://api.openai.com/v1/realtime/calls"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(request -> {
                     String body = ((MockClientHttpRequest) request).getBodyAsString();
                     assertThat(request.getHeaders().getContentType())
-                            .isNotNull()
-                            .extracting(MediaType::getType, MediaType::getSubtype)
-                            .containsExactly("multipart", "form-data");
-                    assertThat(body)
-                            .contains("name=\"sdp\"")
-                            .contains("name=\"session\"")
-                            .contains("\"model\": \"gpt-live-transcribe\"")
-                            .doesNotContain("Content-Type:");
+                            .isEqualTo(MediaType.valueOf("application/sdp"));
+                    assertThat(request.getHeaders().getFirst("Authorization"))
+                            .isEqualTo("Bearer ephemeral-key");
+                    assertThat(body).isEqualTo("offer-sdp");
                 })
-                .andRespond(withSuccess("answer-sdp", MediaType.valueOf("application/sdp")));
+                .andRespond(withSuccess("answer-sdp", MediaType.TEXT_PLAIN));
 
         assertThat(service.createSession("offer-sdp")).isEqualTo("answer-sdp");
         server.verify();

@@ -9,8 +9,12 @@ public record ChimeJoinResponse(
         AttendeeResponse attendee) {
 
     public static ChimeJoinResponse from(Meeting meeting, Attendee attendee) {
+        return from(MeetingResponse.from(meeting), attendee);
+    }
+
+    public static ChimeJoinResponse from(MeetingResponse meeting, Attendee attendee) {
         return new ChimeJoinResponse(
-                MeetingResponse.from(meeting),
+                meeting,
                 AttendeeResponse.from(attendee));
     }
 

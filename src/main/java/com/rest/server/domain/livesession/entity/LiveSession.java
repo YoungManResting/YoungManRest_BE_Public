@@ -44,6 +44,33 @@ public class LiveSession extends BaseEntity {
     @Column(name = "chime_meeting_id", length = 36)
     private String chimeMeetingId;
 
+    @Column(name = "chime_media_region", length = 32)
+    private String chimeMediaRegion;
+
+    @Column(name = "chime_audio_fallback_url", length = 500)
+    private String chimeAudioFallbackUrl;
+
+    @Column(name = "chime_audio_host_url", length = 500)
+    private String chimeAudioHostUrl;
+
+    @Column(name = "chime_event_ingestion_url", length = 500)
+    private String chimeEventIngestionUrl;
+
+    @Column(name = "chime_screen_data_url", length = 500)
+    private String chimeScreenDataUrl;
+
+    @Column(name = "chime_screen_sharing_url", length = 500)
+    private String chimeScreenSharingUrl;
+
+    @Column(name = "chime_screen_viewing_url", length = 500)
+    private String chimeScreenViewingUrl;
+
+    @Column(name = "chime_signaling_url", length = 500)
+    private String chimeSignalingUrl;
+
+    @Column(name = "chime_turn_control_url", length = 500)
+    private String chimeTurnControlUrl;
+
     @Column(name = "active", nullable = false)
     private boolean active;
 
@@ -58,12 +85,14 @@ public class LiveSession extends BaseEntity {
             String sessionName,
             String presenterName,
             String passwordHash,
-            String chimeMeetingId) {
+            String chimeMeetingId,
+            ChimeMeetingPlacement chimeMeetingPlacement) {
         this.slug = slug;
         this.sessionName = sessionName;
         this.presenterName = presenterName;
         this.passwordHash = passwordHash;
         this.chimeMeetingId = chimeMeetingId;
+        updateChimeMeetingPlacement(chimeMeetingPlacement);
         this.accessKey = UUID.randomUUID().toString();
         this.active = true;
         this.startedAt = Instant.now();
@@ -74,19 +103,28 @@ public class LiveSession extends BaseEntity {
             String sessionName,
             String presenterName,
             String passwordHash,
-            String chimeMeetingId) {
-        return new LiveSession(slug, sessionName, presenterName, passwordHash, chimeMeetingId);
+            String chimeMeetingId,
+            ChimeMeetingPlacement chimeMeetingPlacement) {
+        return new LiveSession(
+                slug,
+                sessionName,
+                presenterName,
+                passwordHash,
+                chimeMeetingId,
+                chimeMeetingPlacement);
     }
 
     public void restart(
             String sessionName,
             String presenterName,
             String passwordHash,
-            String chimeMeetingId) {
+            String chimeMeetingId,
+            ChimeMeetingPlacement chimeMeetingPlacement) {
         this.sessionName = sessionName;
         this.presenterName = presenterName;
         this.passwordHash = passwordHash;
         this.chimeMeetingId = chimeMeetingId;
+        updateChimeMeetingPlacement(chimeMeetingPlacement);
         this.accessKey = UUID.randomUUID().toString();
         this.active = true;
         this.startedAt = Instant.now();
@@ -96,5 +134,29 @@ public class LiveSession extends BaseEntity {
     public void stop() {
         this.active = false;
         this.endedAt = Instant.now();
+    }
+
+    private void updateChimeMeetingPlacement(ChimeMeetingPlacement placement) {
+        this.chimeMediaRegion = placement.mediaRegion();
+        this.chimeAudioFallbackUrl = placement.audioFallbackUrl();
+        this.chimeAudioHostUrl = placement.audioHostUrl();
+        this.chimeEventIngestionUrl = placement.eventIngestionUrl();
+        this.chimeScreenDataUrl = placement.screenDataUrl();
+        this.chimeScreenSharingUrl = placement.screenSharingUrl();
+        this.chimeScreenViewingUrl = placement.screenViewingUrl();
+        this.chimeSignalingUrl = placement.signalingUrl();
+        this.chimeTurnControlUrl = placement.turnControlUrl();
+    }
+
+    public record ChimeMeetingPlacement(
+            String mediaRegion,
+            String audioFallbackUrl,
+            String audioHostUrl,
+            String eventIngestionUrl,
+            String screenDataUrl,
+            String screenSharingUrl,
+            String screenViewingUrl,
+            String signalingUrl,
+            String turnControlUrl) {
     }
 }

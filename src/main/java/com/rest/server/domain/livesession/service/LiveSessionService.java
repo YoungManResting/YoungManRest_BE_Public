@@ -11,6 +11,7 @@ import com.rest.server.domain.livesession.dto.response.ChimeJoinResponse;
 import com.rest.server.domain.livesession.dto.response.LiveSessionResponse;
 import com.rest.server.domain.livesession.dto.response.LiveSessionStartResponse;
 import com.rest.server.domain.livesession.entity.LiveSession;
+import com.rest.server.domain.livesession.entity.LiveSession.ChimeMeetingPlacement;
 import com.rest.server.domain.livesession.exception.LiveSessionErrorCode;
 import com.rest.server.domain.livesession.repository.LiveSessionRepository;
 import com.rest.server.domain.livesession.service.ChimeMeetingService.CreatedMeeting;
@@ -44,6 +45,8 @@ public class LiveSessionService {
         String slug = toSlug(sessionName);
         String passwordHash = passwordEncoder.encode(request.password());
         CreatedMeeting createdMeeting = chimeMeetingService.createPresenterMeeting();
+        ChimeMeetingPlacement chimeMeetingPlacement = toChimeMeetingPlacement(
+                createdMeeting.join().meeting());
 
         LiveSession current = liveSessionRepository
                 .findFirstByActiveTrueAndDeletedAtIsNullOrderByIdDesc()
@@ -55,7 +58,8 @@ public class LiveSessionService {
                     sessionName,
                     presenterName,
                     passwordHash,
-                    createdMeeting.meetingId());
+                    createdMeeting.meetingId(),
+                    chimeMeetingPlacement);
             return LiveSessionStartResponse.from(
                     LiveSessionResponse.from(current),
                     createdMeeting.join());
@@ -73,7 +77,8 @@ public class LiveSessionService {
                             sessionName,
                             presenterName,
                             passwordHash,
-                            createdMeeting.meetingId());
+                            createdMeeting.meetingId(),
+                            chimeMeetingPlacement);
                     return existing;
                 })
                 .orElseGet(() -> liveSessionRepository.save(
@@ -82,7 +87,8 @@ public class LiveSessionService {
                                 sessionName,
                                 presenterName,
                                 passwordHash,
-                                createdMeeting.meetingId())));
+                                createdMeeting.meetingId(),
+                                chimeMeetingPlacement)));
 
         return LiveSessionStartResponse.from(
                 LiveSessionResponse.from(liveSession),
@@ -128,7 +134,7 @@ public class LiveSessionService {
             String sessionSlug,
             String authorizedAccessKey) {
         LiveSession liveSession = requireParticipantSession(sessionSlug, authorizedAccessKey);
-        return chimeMeetingService.createViewer(liveSession.getChimeMeetingId());
+        return chimeMeetingService.createViewer(liveSession);
     }
 
     @Transactional(readOnly = true)
@@ -162,6 +168,21 @@ public class LiveSessionService {
         if (!user.isAdmin()) {
             throw new RestApiException(LiveSessionErrorCode.FORBIDDEN);
         }
+    }
+
+    private ChimeMeetingPlacement toChimeMeetingPlacement(
+            ChimeJoinResponse.MeetingResponse meeting) {
+        ChimeJoinResponse.MediaPlacementResponse placement = meeting.mediaPlacement();
+        return new ChimeMeetingPlacement(
+                meeting.mediaRegion(),
+                placement.audioFallbackUrl(),
+                placement.audioHostUrl(),
+                placement.eventIngestionUrl(),
+                placement.screenDataUrl(),
+                placement.screenSharingUrl(),
+                placement.screenViewingUrl(),
+                placement.signalingUrl(),
+                placement.turnControlUrl());
     }
 
     private String toSlug(String sessionName) {

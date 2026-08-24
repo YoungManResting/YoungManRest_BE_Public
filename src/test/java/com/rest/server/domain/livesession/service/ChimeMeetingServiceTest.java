@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -18,6 +19,7 @@ import software.amazon.awssdk.services.chimesdkmeetings.ChimeSdkMeetingsClient;
 import software.amazon.awssdk.services.chimesdkmeetings.model.Attendee;
 import software.amazon.awssdk.services.chimesdkmeetings.model.CreateAttendeeRequest;
 import software.amazon.awssdk.services.chimesdkmeetings.model.CreateAttendeeResponse;
+import software.amazon.awssdk.services.chimesdkmeetings.model.MediaCapabilities;
 
 @ExtendWith(MockitoExtension.class)
 class ChimeMeetingServiceTest {
@@ -56,6 +58,10 @@ class ChimeMeetingServiceTest {
 
         assertThat(response.meeting().meetingId()).isEqualTo("meeting-id");
         assertThat(response.meeting().mediaPlacement().signalingUrl()).isEqualTo("signaling-url");
-        verify(chimeClient).createAttendee(any(CreateAttendeeRequest.class));
+        ArgumentCaptor<CreateAttendeeRequest> request = ArgumentCaptor.forClass(CreateAttendeeRequest.class);
+        verify(chimeClient).createAttendee(request.capture());
+        assertThat(request.getValue().capabilities().audio()).isEqualTo(MediaCapabilities.NONE);
+        assertThat(request.getValue().capabilities().video()).isEqualTo(MediaCapabilities.RECEIVE);
+        assertThat(request.getValue().capabilities().content()).isEqualTo(MediaCapabilities.RECEIVE);
     }
 }

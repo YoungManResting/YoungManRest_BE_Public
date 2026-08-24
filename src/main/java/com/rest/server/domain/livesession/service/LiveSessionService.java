@@ -132,8 +132,13 @@ public class LiveSessionService {
     @Transactional(readOnly = true)
     public ChimeJoinResponse join(
             String sessionSlug,
-            String authorizedAccessKey) {
+            String authorizedAccessKey,
+            ChimeJoinResponse previousJoin) {
         LiveSession liveSession = requireParticipantSession(sessionSlug, authorizedAccessKey);
+        if (previousJoin != null
+                && liveSession.getChimeMeetingId().equals(previousJoin.meeting().meetingId())) {
+            return previousJoin;
+        }
         return chimeMeetingService.createViewer(liveSession);
     }
 

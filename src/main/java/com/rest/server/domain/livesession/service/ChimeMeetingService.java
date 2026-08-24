@@ -58,7 +58,7 @@ public class ChimeMeetingService {
                     "presenter-" + UUID.randomUUID(),
                     AttendeeCapabilities.builder()
                             .audio(MediaCapabilities.NONE)
-                            .video(MediaCapabilities.SEND_RECEIVE)
+                            .video(MediaCapabilities.NONE)
                             .content(MediaCapabilities.SEND)
                             .build());
 

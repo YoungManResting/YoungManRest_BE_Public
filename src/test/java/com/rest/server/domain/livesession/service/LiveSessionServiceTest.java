@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -134,6 +135,28 @@ class LiveSessionServiceTest {
                 chimeMeetingPlacement());
 
         assertThat(liveSession.getAccessKey()).isNotEqualTo(previousAccessKey);
+    }
+
+    @Test
+    void reusesViewerJoinForTheSameMeeting() {
+        LiveSession liveSession = LiveSession.start(
+                "테스트-세션",
+                "테스트 세션",
+                "발표자",
+                "hashed-password",
+                "meeting-id",
+                chimeMeetingPlacement());
+        ChimeJoinResponse previousJoin = chimeJoinResponse();
+        when(liveSessionRepository.findBySlugAndActiveTrueAndDeletedAtIsNull("테스트-세션"))
+                .thenReturn(Optional.of(liveSession));
+
+        ChimeJoinResponse response = liveSessionService().join(
+                "테스트-세션",
+                liveSession.getAccessKey(),
+                previousJoin);
+
+        assertThat(response).isSameAs(previousJoin);
+        verifyNoInteractions(chimeMeetingService);
     }
 
     private ChimeJoinResponse chimeJoinResponse() {

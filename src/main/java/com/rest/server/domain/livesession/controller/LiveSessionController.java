@@ -21,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LiveSessionController {
 
+    private static final String PARTICIPANT_CHIME_JOIN_ATTRIBUTE = "liveSessionChimeJoin";
+
     private final LiveSessionService liveSessionService;
 
     @GetMapping("/api/live-sessions/current")
@@ -52,7 +54,13 @@ public class LiveSessionController {
     public ChimeJoinResponse join(
             @PathVariable String sessionSlug,
             HttpServletRequest httpRequest) {
-        return liveSessionService.join(sessionSlug, getParticipantAccessKey(httpRequest));
+        HttpSession session = httpRequest.getSession();
+        ChimeJoinResponse response = liveSessionService.join(
+                sessionSlug,
+                (String) session.getAttribute(LiveSessionService.PARTICIPANT_SESSION_ATTRIBUTE),
+                (ChimeJoinResponse) session.getAttribute(PARTICIPANT_CHIME_JOIN_ATTRIBUTE));
+        session.setAttribute(PARTICIPANT_CHIME_JOIN_ATTRIBUTE, response);
+        return response;
     }
 
     private String getParticipantAccessKey(HttpServletRequest request) {

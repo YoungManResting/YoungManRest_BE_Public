@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.rest.server.domain.livesession.dto.response.ChimeJoinResponse;
+import com.rest.server.domain.livesession.dto.response.ChimeJoinResponse.MediaPlacementResponse;
+import com.rest.server.domain.livesession.dto.response.ChimeJoinResponse.MeetingResponse;
+import com.rest.server.domain.livesession.entity.LiveSession;
 import com.rest.server.domain.livesession.exception.LiveSessionErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
@@ -18,7 +21,6 @@ import software.amazon.awssdk.services.chimesdkmeetings.model.ContentResolution;
 import software.amazon.awssdk.services.chimesdkmeetings.model.CreateAttendeeRequest;
 import software.amazon.awssdk.services.chimesdkmeetings.model.CreateMeetingRequest;
 import software.amazon.awssdk.services.chimesdkmeetings.model.DeleteMeetingRequest;
-import software.amazon.awssdk.services.chimesdkmeetings.model.GetMeetingRequest;
 import software.amazon.awssdk.services.chimesdkmeetings.model.Meeting;
 import software.amazon.awssdk.services.chimesdkmeetings.model.MeetingFeaturesConfiguration;
 import software.amazon.awssdk.services.chimesdkmeetings.model.MediaCapabilities;
@@ -56,7 +58,7 @@ public class ChimeMeetingService {
                     "presenter-" + UUID.randomUUID(),
                     AttendeeCapabilities.builder()
                             .audio(MediaCapabilities.NONE)
-                            .video(MediaCapabilities.SEND_RECEIVE)
+                            .video(MediaCapabilities.NONE)
                             .content(MediaCapabilities.SEND)
                             .build());
 
@@ -69,20 +71,17 @@ public class ChimeMeetingService {
         }
     }
 
-    public ChimeJoinResponse createViewer(String meetingId) {
+    public ChimeJoinResponse createViewer(LiveSession liveSession) {
         try {
-            Meeting meeting = chimeClient.getMeeting(GetMeetingRequest.builder()
-                    .meetingId(meetingId)
-                    .build()).meeting();
             Attendee attendee = createAttendee(
-                    meetingId,
+                    liveSession.getChimeMeetingId(),
                     "viewer-" + UUID.randomUUID(),
                     AttendeeCapabilities.builder()
                             .audio(MediaCapabilities.NONE)
                             .video(MediaCapabilities.RECEIVE)
                             .content(MediaCapabilities.RECEIVE)
                             .build());
-            return ChimeJoinResponse.from(meeting, attendee);
+            return ChimeJoinResponse.from(toMeetingResponse(liveSession), attendee);
         } catch (SdkException exception) {
             throw new RestApiException(LiveSessionErrorCode.BROADCAST_UNAVAILABLE);
         }
@@ -123,6 +122,21 @@ public class ChimeMeetingService {
                 .externalUserId(externalUserId)
                 .capabilities(capabilities)
                 .build()).attendee();
+    }
+
+    private MeetingResponse toMeetingResponse(LiveSession liveSession) {
+        return new MeetingResponse(
+                liveSession.getChimeMeetingId(),
+                liveSession.getChimeMediaRegion(),
+                new MediaPlacementResponse(
+                        liveSession.getChimeAudioFallbackUrl(),
+                        liveSession.getChimeAudioHostUrl(),
+                        liveSession.getChimeEventIngestionUrl(),
+                        liveSession.getChimeScreenDataUrl(),
+                        liveSession.getChimeScreenSharingUrl(),
+                        liveSession.getChimeScreenViewingUrl(),
+                        liveSession.getChimeSignalingUrl(),
+                        liveSession.getChimeTurnControlUrl()));
     }
 
     public record CreatedMeeting(

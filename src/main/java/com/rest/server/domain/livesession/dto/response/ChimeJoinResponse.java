@@ -1,23 +1,29 @@
 package com.rest.server.domain.livesession.dto.response;
 
+import java.io.Serializable;
+
 import software.amazon.awssdk.services.chimesdkmeetings.model.Attendee;
 import software.amazon.awssdk.services.chimesdkmeetings.model.MediaPlacement;
 import software.amazon.awssdk.services.chimesdkmeetings.model.Meeting;
 
 public record ChimeJoinResponse(
         MeetingResponse meeting,
-        AttendeeResponse attendee) {
+        AttendeeResponse attendee) implements Serializable {
 
     public static ChimeJoinResponse from(Meeting meeting, Attendee attendee) {
+        return from(MeetingResponse.from(meeting), attendee);
+    }
+
+    public static ChimeJoinResponse from(MeetingResponse meeting, Attendee attendee) {
         return new ChimeJoinResponse(
-                MeetingResponse.from(meeting),
+                meeting,
                 AttendeeResponse.from(attendee));
     }
 
     public record MeetingResponse(
             String meetingId,
             String mediaRegion,
-            MediaPlacementResponse mediaPlacement) {
+            MediaPlacementResponse mediaPlacement) implements Serializable {
 
         private static MeetingResponse from(Meeting meeting) {
             return new MeetingResponse(
@@ -35,7 +41,7 @@ public record ChimeJoinResponse(
             String screenSharingUrl,
             String screenViewingUrl,
             String signalingUrl,
-            String turnControlUrl) {
+            String turnControlUrl) implements Serializable {
 
         private static MediaPlacementResponse from(MediaPlacement placement) {
             return new MediaPlacementResponse(
@@ -53,7 +59,7 @@ public record ChimeJoinResponse(
     public record AttendeeResponse(
             String attendeeId,
             String externalUserId,
-            String joinToken) {
+            String joinToken) implements Serializable {
 
         private static AttendeeResponse from(Attendee attendee) {
             return new AttendeeResponse(

@@ -105,6 +105,25 @@ public class LiveSessionService {
                 });
     }
 
+    @Transactional
+    public LiveSessionStartResponse resume(Long userId, String sessionSlug) {
+        requireAdmin(userId);
+        LiveSession liveSession = liveSessionRepository
+                .findBySlugAndActiveTrueAndDeletedAtIsNull(sessionSlug)
+                .orElseThrow(() -> new RestApiException(LiveSessionErrorCode.NOT_FOUND));
+        CreatedMeeting resumedMeeting = chimeMeetingService.resumePresenterMeeting(liveSession);
+
+        if (!liveSession.getChimeMeetingId().equals(resumedMeeting.meetingId())) {
+            liveSession.replaceChimeMeeting(
+                    resumedMeeting.meetingId(),
+                    toChimeMeetingPlacement(resumedMeeting.join().meeting()));
+        }
+
+        return LiveSessionStartResponse.from(
+                LiveSessionResponse.from(liveSession),
+                resumedMeeting.join());
+    }
+
     @Transactional(readOnly = true)
     public LiveSessionResponse getCurrent() {
         return LiveSessionResponse.from(findCurrent());

@@ -159,10 +159,41 @@ class LiveSessionServiceTest {
         verifyNoInteractions(chimeMeetingService);
     }
 
+    @Test
+    void resumesActiveSessionWithReplacementMeetingWithoutInvalidatingAccess() {
+        User admin = mock(User.class);
+        when(admin.isAdmin()).thenReturn(true);
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(admin));
+        LiveSession liveSession = LiveSession.start(
+                "테스트-세션",
+                "테스트 세션",
+                "발표자",
+                "hashed-password",
+                "expired-meeting-id",
+                chimeMeetingPlacement());
+        String accessKey = liveSession.getAccessKey();
+        when(liveSessionRepository.findBySlugAndActiveTrueAndDeletedAtIsNull("테스트-세션"))
+                .thenReturn(Optional.of(liveSession));
+        when(chimeMeetingService.resumePresenterMeeting(liveSession)).thenReturn(
+                new CreatedMeeting(
+                        "replacement-meeting-id",
+                        chimeJoinResponse("replacement-meeting-id")));
+
+        LiveSessionStartResponse response = liveSessionService().resume(1L, "테스트-세션");
+
+        assertThat(liveSession.getChimeMeetingId()).isEqualTo("replacement-meeting-id");
+        assertThat(liveSession.getAccessKey()).isEqualTo(accessKey);
+        assertThat(response.chime().meeting().meetingId()).isEqualTo("replacement-meeting-id");
+    }
+
     private ChimeJoinResponse chimeJoinResponse() {
+        return chimeJoinResponse("meeting-id");
+    }
+
+    private ChimeJoinResponse chimeJoinResponse(String meetingId) {
         return new ChimeJoinResponse(
                 new MeetingResponse(
-                        "meeting-id",
+                        meetingId,
                         "ap-northeast-2",
                         new MediaPlacementResponse(
                                 "audio-fallback-url",

@@ -66,6 +66,7 @@ public class SecurityConfig {
                                 "/api/forms/**",
                                 "/api/live-sessions/**",
                                 "/actuator/health/liveness",
+                                "/actuator/prometheus",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**")
                         .permitAll()

@@ -100,6 +100,7 @@ management:
     health:
       probes:
         enabled: true
+        add-additional-paths: true
   endpoints:
     web:
       exposure:

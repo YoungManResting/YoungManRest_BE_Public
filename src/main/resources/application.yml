@@ -14,6 +14,10 @@ spring:
           time_zone: UTC
   session:
     timeout: 7d
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
   security:
     oauth2:
       client:
@@ -66,6 +70,9 @@ server:
 app:
   business-time-zone: Asia/Seoul
   frontend-url: ${FRONTEND_URL:http://127.0.0.1:3010}
+  asset:
+    s3-bucket: ${AWS_S3_BUCKET:}
+    cdn-base-url: ${CDN_BASE_URL:}
   mobile:
     redirect-uris: rested://auth/callback,rested-dev://auth/callback
   github:

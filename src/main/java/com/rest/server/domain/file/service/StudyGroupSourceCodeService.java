@@ -61,17 +61,18 @@ public class StudyGroupSourceCodeService {
         List<StudyGroupMember> members = studyGroupMemberRepository
                 .findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
                         studyGroupId, StudyGroupMemberStatus.ACTIVE);
-        Map<String, SourceCode> existingSources = new HashMap<>();
-        for (SourceCode sourceCode : sourceCodeRepository.findStudyGroupSourceCodes(studyGroupId)) {
-            existingSources.put(sourceKey(sourceCode.getOwner().getId(), sourceCode.getProblemKey()), sourceCode);
+        Map<String, StudyGroupSourceCodeItem> existingSources = new HashMap<>();
+        for (StudyGroupSourceCodeItem sourceCode
+                : sourceCodeRepository.findStudyGroupSourceCodeSummaries(studyGroupId)) {
+            existingSources.put(sourceKey(sourceCode.ownerUserId(), sourceCode.problemKey()), sourceCode);
         }
 
         for (SourceCodeProblemRequest problem : problems) {
             for (StudyGroupMember member : members) {
                 String key = sourceKey(member.getUser().getId(), problem.problemKey());
-                SourceCode sourceCode = existingSources.get(key);
+                StudyGroupSourceCodeItem sourceCode = existingSources.get(key);
                 if (sourceCode == null) {
-                    sourceCode = sourceCodeRepository.save(SourceCode.create(
+                    SourceCode createdSourceCode = sourceCodeRepository.save(SourceCode.create(
                             rootFolder,
                             member.getUser().getNickname(),
                             rootFolder.getStudyGroup(),
@@ -80,9 +81,22 @@ public class StudyGroupSourceCodeService {
                             problem.problemTitle(),
                             "JAVA",
                             JAVA_TEMPLATE));
-                    existingSources.put(key, sourceCode);
-                } else if (!sourceCode.getProblemTitle().equals(problem.problemTitle())) {
-                    sourceCode.updateProblemTitle(problem.problemTitle());
+                    existingSources.put(key, new StudyGroupSourceCodeItem(
+                            createdSourceCode.getId(),
+                            member.getUser().getId(),
+                            member.getUser().getNickname(),
+                            problem.problemKey(),
+                            problem.problemTitle(),
+                            "JAVA"));
+                } else if (!sourceCode.problemTitle().equals(problem.problemTitle())) {
+                    sourceCodeRepository.updateProblemTitle(sourceCode.sourceCodeId(), problem.problemTitle());
+                    existingSources.put(key, new StudyGroupSourceCodeItem(
+                            sourceCode.sourceCodeId(),
+                            sourceCode.ownerUserId(),
+                            sourceCode.ownerNickname(),
+                            sourceCode.problemKey(),
+                            problem.problemTitle(),
+                            sourceCode.language()));
                 }
             }
         }
@@ -133,10 +147,8 @@ public class StudyGroupSourceCodeService {
     }
 
     private StudyGroupSourceCodeListResponse sourceCodes(Long studyGroupId) {
-        return new StudyGroupSourceCodeListResponse(sourceCodeRepository.findStudyGroupSourceCodes(studyGroupId)
-                .stream()
-                .map(StudyGroupSourceCodeItem::from)
-                .toList());
+        return new StudyGroupSourceCodeListResponse(
+                sourceCodeRepository.findStudyGroupSourceCodeSummaries(studyGroupId));
     }
 
     private SourceCode findSourceCode(Long studyGroupId, Long sourceCodeId) {

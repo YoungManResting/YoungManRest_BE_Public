@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -16,8 +17,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.rest.server.domain.file.dto.request.SourceCodeProblemRequest;
+import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeItem;
 import com.rest.server.domain.file.entity.SourceCode;
 import com.rest.server.domain.file.repository.SourceCodeRepository;
+import com.rest.server.domain.folder.entity.Folder;
 import com.rest.server.domain.folder.repository.FolderRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
@@ -101,6 +105,47 @@ class StudyGroupSourceCodeServiceTest {
         sourceCodeService.updateLanguage(1L, 10L, 20L, "PYTHON");
 
         verify(sourceCode).updateLanguage("PYTHON");
+    }
+
+    @Test
+    void returnsSourceCodeMetadataWithoutLoadingContents() {
+        mockActiveMember(1L);
+        var item = new StudyGroupSourceCodeItem(
+                20L, 1L, "사용자", "problem:1", "문제", "JAVA");
+        when(sourceCodeRepository.findStudyGroupSourceCodeSummaries(10L)).thenReturn(List.of(item));
+
+        var response = sourceCodeService.getSourceCodes(1L, 10L);
+
+        assertThat(response.sourceCodes()).containsExactly(item);
+    }
+
+    @Test
+    void syncUpdatesProblemTitleWithoutLoadingSourceCodeContents() {
+        mockActiveMember(1L);
+        Folder rootFolder = mock(Folder.class);
+        StudyGroupMember member = mock(StudyGroupMember.class);
+        User user = mock(User.class);
+        var existing = new StudyGroupSourceCodeItem(
+                20L, 1L, "사용자", "problem:1", "이전 제목", "JAVA");
+        var updated = new StudyGroupSourceCodeItem(
+                20L, 1L, "사용자", "problem:1", "새 제목", "JAVA");
+        when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
+                .thenReturn(Optional.of(rootFolder));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
+                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of(member));
+        when(member.getUser()).thenReturn(user);
+        when(user.getId()).thenReturn(1L);
+        when(sourceCodeRepository.findStudyGroupSourceCodeSummaries(10L))
+                .thenReturn(List.of(existing))
+                .thenReturn(List.of(updated));
+
+        var response = sourceCodeService.syncSourceCodes(
+                1L,
+                10L,
+                List.of(new SourceCodeProblemRequest("problem:1", "새 제목")));
+
+        verify(sourceCodeRepository).updateProblemTitle(20L, "새 제목");
+        assertThat(response.sourceCodes()).containsExactly(updated);
     }
 
     private void mockActiveMember(Long userId) {

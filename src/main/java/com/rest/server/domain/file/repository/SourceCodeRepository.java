@@ -4,22 +4,43 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeItem;
 import com.rest.server.domain.file.entity.SourceCode;
 
 public interface SourceCodeRepository extends JpaRepository<SourceCode, Long> {
 
     @Query("""
-            select sourceCode
+            select new com.rest.server.domain.file.dto.response.StudyGroupSourceCodeItem(
+                sourceCode.id,
+                owner.id,
+                owner.nickname,
+                sourceCode.problemKey,
+                sourceCode.problemTitle,
+                sourceCode.language
+            )
             from SourceCode sourceCode
-            join fetch sourceCode.owner owner
+            join sourceCode.owner owner
             where sourceCode.studyGroup.id = :studyGroupId
               and sourceCode.deletedAt is null
             order by sourceCode.problemKey, owner.id
             """)
-    List<SourceCode> findStudyGroupSourceCodes(@Param("studyGroupId") Long studyGroupId);
+    List<StudyGroupSourceCodeItem> findStudyGroupSourceCodeSummaries(
+            @Param("studyGroupId") Long studyGroupId);
+
+    @Modifying
+    @Query("""
+            update SourceCode sourceCode
+            set sourceCode.problemTitle = :problemTitle
+            where sourceCode.id = :sourceCodeId
+              and sourceCode.deletedAt is null
+            """)
+    int updateProblemTitle(
+            @Param("sourceCodeId") Long sourceCodeId,
+            @Param("problemTitle") String problemTitle);
 
     Optional<SourceCode> findByIdAndStudyGroupIdAndDeletedAtIsNull(Long id, Long studyGroupId);
 }

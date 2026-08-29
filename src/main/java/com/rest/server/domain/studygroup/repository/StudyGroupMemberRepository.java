@@ -1,8 +1,9 @@
 package com.rest.server.domain.studygroup.repository;
 
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +20,7 @@ public interface StudyGroupMemberRepository extends JpaRepository<StudyGroupMemb
             StudyGroupMemberStatus status,
             Long userId);
 
+    @EntityGraph(attributePaths = "user")
     List<StudyGroupMember> findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
             Long studyGroupId,
             StudyGroupMemberStatus status);

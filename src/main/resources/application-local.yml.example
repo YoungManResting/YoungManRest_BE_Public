@@ -43,6 +43,9 @@ server:
 
 app:
   frontend-url: http://127.0.0.1:3010
+  asset:
+    s3-bucket: youngmanrested-dev
+    cdn-base-url: https://dev.cdn.xn--os4bm5dj7a.com
   github:
     install-url: https://github.com/apps/youngmanresting-dev/installations/new
   # Apple client secrets are signed per request from these values.
@@ -69,6 +72,7 @@ app:
 # GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI, GITHUB_APP_INSTALL_URL
 # APPLE_CLIENT_ID, APPLE_REDIRECT_URI, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_BASE64
 # FRONTEND_URL, SESSION_COOKIE_SAME_SITE, SESSION_COOKIE_SECURE
+# AWS_S3_BUCKET, CDN_BASE_URL
 # JUDGE_BASE_URL, JUDGE_INTERNAL_TOKEN
 # UPSTAGE_API_KEY, OPENAI_API_KEY
 # Testing the Apple form_post callback locally needs

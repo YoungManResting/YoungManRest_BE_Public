@@ -10,12 +10,18 @@ public record CommunityPostDetailResponse(
         String boardSlug,
         String boardName,
         String title,
+        String seoSlug,
+        String sourceUrl,
         String authorNickname,
         boolean anonymous,
         JsonNode content,
         String thumbnailUrl,
         long viewCount,
-        Instant createdAt) {
+        Instant createdAt,
+        JsonNode primaryKeywords,
+        String metaDescription,
+        JsonNode faqs,
+        String aiSummary) {
 
     public static CommunityPostDetailResponse from(CommunityPost post) {
         CommunityPostResponse summary = CommunityPostResponse.from(post);
@@ -24,11 +30,17 @@ public record CommunityPostDetailResponse(
                 summary.boardSlug(),
                 summary.boardName(),
                 summary.title(),
+                summary.seoSlug(),
+                summary.sourceUrl(),
                 summary.authorNickname(),
                 summary.anonymous(),
                 post.getContent(),
                 summary.thumbnailUrl(),
                 summary.viewCount(),
-                summary.createdAt());
+                summary.createdAt(),
+                post.getPrimaryKeywords(),
+                post.getMetaDescription(),
+                post.getFaqs(),
+                post.getAiSummary());
     }
 }

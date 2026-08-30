@@ -20,7 +20,8 @@ public enum CommunityErrorCode implements ErrorCode {
     INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부 이미지를 확인할 수 없습니다."),
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "이미지 파일만 첨부할 수 있습니다."),
     IMAGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "이미지는 10MB 이하만 첨부할 수 있습니다."),
-    STORAGE_NOT_CONFIGURED(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장소가 설정되지 않았습니다.");
+    STORAGE_NOT_CONFIGURED(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장소가 설정되지 않았습니다."),
+    SEO_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "게시글 SEO 생성에 실패했습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;

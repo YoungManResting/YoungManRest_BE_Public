@@ -43,6 +43,7 @@ dependencies {
 
     // Validation
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.jsoup:jsoup:1.18.3'
 
     // QueryDSL
     implementation 'com.querydsl:querydsl-jpa:5.1.0:jakarta'
@@ -72,5 +73,7 @@ dependencies {
 }
 
 tasks.named('test') {
+	systemProperty 'runLiveCrawler', System.getProperty('runLiveCrawler', 'false')
+	systemProperty 'runLiveImport', System.getProperty('runLiveImport', 'false')
 	useJUnitPlatform()
 }

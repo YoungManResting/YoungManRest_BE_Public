@@ -97,6 +97,11 @@ app:
   openai:
     base-url: https://api.openai.com
     api-key: ${OPENAI_API_KEY:}
+  tomshardware:
+    enabled: ${TOMSHARDWARE_ENABLED:false}
+    cron: ${TOMSHARDWARE_CRON:0 10 9 * * *}
+    max-articles: 10
+    publisher-user-id: ${TOMSHARDWARE_PUBLISHER_USER_ID:4}
   live:
     chime-region: ${AWS_REGION:ap-northeast-2}
 

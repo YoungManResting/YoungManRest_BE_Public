@@ -82,6 +82,20 @@ public class CommunityPostService {
     }
 
     @Transactional
+    public Long createImportedPost(Long userId, String title, JsonNode content, String sourceUrl) {
+        if (communityPostRepository.existsBySourceUrl(sourceUrl)) {
+            throw new IllegalStateException("Source URL has already been imported");
+        }
+        CommunityBoard board = communityBoardRepository.findBySlugAndDeletedAtIsNull("it")
+                .orElseThrow(() -> new RestApiException(CommunityErrorCode.NOT_FOUND_BOARD));
+        User author = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalStateException("Configured crawler publisher does not exist"));
+        CommunityPost post = CommunityPost.create(board, author, title.trim(), content, false);
+        post.setSourceUrl(sourceUrl);
+        return communityPostRepository.save(post).getId();
+    }
+
+    @Transactional
     public void increaseViewCount(Long postId) {
         communityPostRepository.findByIdAndDeletedAtIsNull(postId)
                 .orElseThrow(() -> new RestApiException(CommunityErrorCode.NOT_FOUND_POST))

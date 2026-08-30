@@ -66,6 +66,9 @@ app:
     api-key: local-upstage-api-key
   openai:
     api-key: local-openai-api-key
+  tomshardware:
+    enabled: false
+    publisher-user-id: 4
 
 # Every value above can be supplied as an environment variable instead:
 # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
@@ -75,5 +78,6 @@ app:
 # AWS_S3_BUCKET, CDN_BASE_URL
 # JUDGE_BASE_URL, JUDGE_INTERNAL_TOKEN
 # UPSTAGE_API_KEY, OPENAI_API_KEY
+# TOMSHARDWARE_ENABLED, TOMSHARDWARE_CRON, TOMSHARDWARE_PUBLISHER_USER_ID
 # Testing the Apple form_post callback locally needs
 # SESSION_COOKIE_SECURE=true and SESSION_COOKIE_SAME_SITE=None over HTTPS.

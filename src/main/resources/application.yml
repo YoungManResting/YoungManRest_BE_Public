@@ -101,10 +101,13 @@ app:
     chime-region: ${AWS_REGION:ap-northeast-2}
 
 management:
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:9091}
   endpoint:
     health:
       probes:
         enabled: true
+        add-additional-paths: true
   endpoints:
     web:
       exposure:

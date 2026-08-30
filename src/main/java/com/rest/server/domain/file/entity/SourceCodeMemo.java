@@ -57,16 +57,18 @@ public class SourceCodeMemo extends BaseEntity {
         return new SourceCodeMemo(sourceCode);
     }
 
-    public void update(
-            boolean completed,
+    public void updateMemo(
             String timeComplexity,
             String spaceComplexity,
             String approach,
             String keyIdea) {
-        this.completed = completed;
         this.timeComplexity = Objects.requireNonNull(timeComplexity);
         this.spaceComplexity = Objects.requireNonNull(spaceComplexity);
         this.approach = Objects.requireNonNull(approach);
         this.keyIdea = Objects.requireNonNull(keyIdea);
+    }
+
+    public void updateCompleted(boolean completed) {
+        this.completed = completed;
     }
 }

@@ -99,7 +99,7 @@ app:
     api-key: ${OPENAI_API_KEY:}
   tomshardware:
     enabled: ${TOMSHARDWARE_ENABLED:false}
-    cron: ${TOMSHARDWARE_CRON:0 10 9 * * *}
+    cron: ${TOMSHARDWARE_CRON:0 0 5 * * *}
     max-articles: 10
     publisher-user-id: ${TOMSHARDWARE_PUBLISHER_USER_ID:4}
   live:

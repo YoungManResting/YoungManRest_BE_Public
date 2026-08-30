@@ -176,12 +176,27 @@ class StudyGroupSourceCodeServiceTest {
                 .thenReturn(Optional.of(sourceCode));
 
         var request = new com.rest.server.domain.file.dto.request.SourceCodeMemoUpdateRequest(
-                true, "O(n)", "O(1)", "접근", "아이디어");
+                "O(n)", "O(1)", "접근", "아이디어");
 
         assertThatThrownBy(() -> sourceCodeService.updateMemo(2L, 10L, 20L, request))
                 .isInstanceOf(RestApiException.class)
                 .extracting(exception -> ((RestApiException) exception).getErrorCode())
                 .isEqualTo(StudyGroupErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void updatesOnlyCompletionForOwner() {
+        mockActiveMember(1L);
+        SourceCode sourceCode = sourceCodeOwnedBy(1L);
+        SourceCodeMemo memo = mock(SourceCodeMemo.class);
+        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
+                .thenReturn(Optional.of(sourceCode));
+        when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L))
+                .thenReturn(Optional.of(memo));
+
+        sourceCodeService.updateCompletion(1L, 10L, 20L, true);
+
+        verify(memo).updateCompleted(true);
     }
 
     private void mockActiveMember(Long userId) {

@@ -140,13 +140,23 @@ public class StudyGroupSourceCodeService {
         SourceCodeMemo memo = sourceCodeMemoRepository
                 .findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
                 .orElseGet(() -> sourceCodeMemoRepository.save(SourceCodeMemo.create(sourceCode)));
-        memo.update(
-                request.completed(),
+        memo.updateMemo(
                 request.timeComplexity(),
                 request.spaceComplexity(),
                 request.approach(),
                 request.keyIdea());
         return SourceCodeMemoResponse.from(memo);
+    }
+
+    @Transactional
+    public void updateCompletion(Long userId, Long studyGroupId, Long sourceCodeId, boolean completed) {
+        assertActiveMember(userId, studyGroupId);
+        SourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        assertOwner(userId, sourceCode);
+        SourceCodeMemo memo = sourceCodeMemoRepository
+                .findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
+                .orElseGet(() -> sourceCodeMemoRepository.save(SourceCodeMemo.create(sourceCode)));
+        memo.updateCompleted(completed);
     }
 
     @Transactional(readOnly = true)

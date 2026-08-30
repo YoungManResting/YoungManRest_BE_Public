@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
+import com.rest.server.domain.file.dto.request.SourceCodeCompletionUpdateRequest;
 import com.rest.server.domain.file.dto.request.SourceCodeLanguageUpdateRequest;
 import com.rest.server.domain.file.dto.request.SourceCodeMemoUpdateRequest;
 import com.rest.server.domain.file.dto.request.SourceCodeSyncRequest;
@@ -53,6 +54,17 @@ public class StudyGroupSourceCodeController {
             @RequestBody @Valid SourceCodeLanguageUpdateRequest request) {
         sourceCodeService.updateLanguage(
                 requireUserId(principal), studyGroupId, sourceCodeId, request.language());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/completion")
+    public ResponseEntity<Void> updateCompletion(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long studyGroupId,
+            @PathVariable Long sourceCodeId,
+            @RequestBody @Valid SourceCodeCompletionUpdateRequest request) {
+        sourceCodeService.updateCompletion(
+                requireUserId(principal), studyGroupId, sourceCodeId, request.completed());
         return ResponseEntity.noContent().build();
     }
 

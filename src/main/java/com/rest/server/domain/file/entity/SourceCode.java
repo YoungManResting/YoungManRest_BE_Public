@@ -11,6 +11,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -46,6 +47,9 @@ public class SourceCode extends File {
 
     @Column(name = "yjs_state")
     private byte[] yjsState;
+
+    @OneToOne(mappedBy = "sourceCode", fetch = FetchType.LAZY)
+    private SourceCodeMemo memo;
 
     @Builder
     private SourceCode(

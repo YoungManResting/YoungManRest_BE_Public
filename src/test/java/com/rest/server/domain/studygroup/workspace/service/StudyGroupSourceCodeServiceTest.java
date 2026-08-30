@@ -48,6 +48,12 @@ class StudyGroupSourceCodeServiceTest {
     private StudyGroupMemberRepository studyGroupMemberRepository;
 
     @Mock
+    private StudyGroupWorkspaceAccessService workspaceAccessService;
+
+    @Mock
+    private StudyGroupCollaborationInternalAccessService collaborationInternalAccessService;
+
+    @Mock
     private StudyGroupCollaborationTokenService collaborationTokenService;
 
     @InjectMocks
@@ -62,8 +68,7 @@ class StudyGroupSourceCodeServiceTest {
     void givesOwnerWriteTicket() {
         mockActiveMember(1L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
         when(collaborationTokenService.createToken(1L, 10L, "source", 20L, "write"))
                 .thenReturn("write-ticket");
 
@@ -77,8 +82,7 @@ class StudyGroupSourceCodeServiceTest {
     void givesOtherActiveMemberReadTicket() {
         mockActiveMember(2L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
         when(collaborationTokenService.createToken(2L, 10L, "source", 20L, "read"))
                 .thenReturn("read-ticket");
 
@@ -91,8 +95,7 @@ class StudyGroupSourceCodeServiceTest {
     void rejectsLanguageChangeByNonOwner() {
         mockActiveMember(2L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
 
         assertThatThrownBy(() -> sourceCodeService.updateLanguage(2L, 10L, 20L, "PYTHON"))
                 .isInstanceOf(RestApiException.class)
@@ -104,8 +107,7 @@ class StudyGroupSourceCodeServiceTest {
     void changesOnlyLanguageForOwner() {
         mockActiveMember(1L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
 
         sourceCodeService.updateLanguage(1L, 10L, 20L, "PYTHON");
 
@@ -157,8 +159,7 @@ class StudyGroupSourceCodeServiceTest {
     void returnsAnEmptyMemoBeforeTheOwnerWritesOne() {
         mockActiveMember(1L);
         StudyGroupSourceCode sourceCode = mock(StudyGroupSourceCode.class);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
         when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L))
                 .thenReturn(Optional.empty());
 
@@ -172,8 +173,7 @@ class StudyGroupSourceCodeServiceTest {
     void rejectsMemoUpdateByNonOwner() {
         mockActiveMember(2L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
 
         var request = new com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeMemoUpdateRequest(
                 "O(n)", "O(1)", "접근", "아이디어");
@@ -189,8 +189,7 @@ class StudyGroupSourceCodeServiceTest {
         mockActiveMember(1L);
         StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
         StudyGroupSourceCodeMemo memo = mock(StudyGroupSourceCodeMemo.class);
-        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
-                .thenReturn(Optional.of(sourceCode));
+        mockSourceCode(sourceCode);
         when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L))
                 .thenReturn(Optional.of(memo));
 
@@ -200,10 +199,11 @@ class StudyGroupSourceCodeServiceTest {
     }
 
     private void mockActiveMember(Long userId) {
-        StudyGroupMember membership = mock(StudyGroupMember.class);
-        when(membership.getStatus()).thenReturn(StudyGroupMemberStatus.ACTIVE);
-        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, userId))
-                .thenReturn(Optional.of(membership));
+        org.mockito.Mockito.doNothing().when(workspaceAccessService).assertActiveMember(userId, 10L);
+    }
+
+    private void mockSourceCode(StudyGroupSourceCode sourceCode) {
+        when(workspaceAccessService.getSourceCode(10L, 20L)).thenReturn(sourceCode);
     }
 
     private StudyGroupSourceCode sourceCodeOwnedBy(Long userId) {

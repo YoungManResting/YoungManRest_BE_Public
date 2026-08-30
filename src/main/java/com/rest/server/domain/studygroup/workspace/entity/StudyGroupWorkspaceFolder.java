@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "folder")
+@Table(name = "study_group_workspace_folder")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StudyGroupWorkspaceFolder extends BaseEntity {
 

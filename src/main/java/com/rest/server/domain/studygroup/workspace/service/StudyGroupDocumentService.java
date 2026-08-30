@@ -1,6 +1,5 @@
 package com.rest.server.domain.studygroup.workspace.service;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 
@@ -14,9 +13,7 @@ import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupDocume
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupDocumentListResponse;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
-import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.global.exception.RestApiException;
 
 import lombok.RequiredArgsConstructor;
@@ -26,18 +23,16 @@ import lombok.RequiredArgsConstructor;
 public class StudyGroupDocumentService {
 
     private final StudyGroupDocumentRepository documentRepository;
-    private final StudyGroupMemberRepository studyGroupMemberRepository;
+    private final StudyGroupWorkspaceAccessService workspaceAccessService;
     private final StudyGroupCollaborationTokenService collaborationTokenService;
+    private final StudyGroupCollaborationInternalAccessService collaborationInternalAccessService;
 
     @Value("${app.collaboration.websocket-url}")
     private String webSocketUrl;
 
-    @Value("${app.collaboration.internal-secret}")
-    private String internalSecret;
-
     @Transactional(readOnly = true)
     public StudyGroupDocumentListResponse getDocuments(Long userId, Long studyGroupId) {
-        assertActiveMember(userId, studyGroupId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
         List<StudyGroupDocumentItem> documents = documentRepository.findStudyGroupDocuments(studyGroupId)
                 .stream()
                 .map(StudyGroupDocumentItem::from)
@@ -47,7 +42,7 @@ public class StudyGroupDocumentService {
 
     @Transactional(readOnly = true)
     public CollaborationTicketResponse createTicket(Long userId, Long studyGroupId, Long documentId) {
-        assertActiveMember(userId, studyGroupId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
         findDocument(studyGroupId, documentId);
 
         String token = collaborationTokenService.createToken(
@@ -58,7 +53,7 @@ public class StudyGroupDocumentService {
 
     @Transactional(readOnly = true)
     public CollaborationStateResponse getState(String providedSecret, Long documentId) {
-        assertInternalSecret(providedSecret);
+        collaborationInternalAccessService.assertAuthorized(providedSecret);
         StudyGroupDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_DOCUMENT));
         String state = document.getYjsState() == null
@@ -69,7 +64,7 @@ public class StudyGroupDocumentService {
 
     @Transactional
     public void updateState(String providedSecret, Long documentId, String state, String content) {
-        assertInternalSecret(providedSecret);
+        collaborationInternalAccessService.assertAuthorized(providedSecret);
         StudyGroupDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_DOCUMENT));
         document.updateYjsState(Base64.getDecoder().decode(state));
@@ -83,20 +78,4 @@ public class StudyGroupDocumentService {
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_DOCUMENT));
     }
 
-    private void assertActiveMember(Long userId, Long studyGroupId) {
-        var member = studyGroupMemberRepository
-                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
-                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
-        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-    }
-
-    private void assertInternalSecret(String providedSecret) {
-        if (providedSecret == null || !java.security.MessageDigest.isEqual(
-                internalSecret.getBytes(StandardCharsets.UTF_8),
-                providedSecret.getBytes(StandardCharsets.UTF_8))) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-    }
 }

@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.studygroup.workspace.dto.request.CollaborationStateUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationStateResponse;
+import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeCommentResponse;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupDocumentService;
+import com.rest.server.domain.studygroup.workspace.service.StudyGroupSourceCodeCommentService;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupSourceCodeService;
 
 import jakarta.validation.Valid;
@@ -22,6 +24,7 @@ public class CollaborationInternalController {
 
     private final StudyGroupDocumentService documentService;
     private final StudyGroupSourceCodeService sourceCodeService;
+    private final StudyGroupSourceCodeCommentService sourceCodeCommentService;
 
     @GetMapping("/api/internal/collaboration/documents/{documentId}")
     public CollaborationStateResponse getState(
@@ -53,5 +56,14 @@ public class CollaborationInternalController {
             @RequestBody @Valid CollaborationStateUpdateRequest request) {
         sourceCodeService.updateState(secret, sourceCodeId, request.state(), request.content());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/internal/collaboration/source-codes/{sourceCodeId}/comments/{commentId}")
+    public SourceCodeCommentResponse getCommentForBroadcast(
+            @RequestHeader(value = "X-Collaboration-Secret", required = false) String secret,
+            @PathVariable Long sourceCodeId,
+            @PathVariable Long commentId,
+            @RequestHeader("X-Collaboration-User-Id") Long authorId) {
+        return sourceCodeCommentService.getCommentForBroadcast(secret, sourceCodeId, commentId, authorId);
     }
 }

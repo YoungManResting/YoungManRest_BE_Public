@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "file")
+@Table(name = "study_group_workspace_file")
 @Inheritance(strategy = InheritanceType.JOINED)
 @DiscriminatorColumn(name = "file_kind", length = 20)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

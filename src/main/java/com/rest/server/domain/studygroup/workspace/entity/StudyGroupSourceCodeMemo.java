@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "source_code_memo")
+@Table(name = "study_group_source_code_memo")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StudyGroupSourceCodeMemo extends BaseEntity {
 

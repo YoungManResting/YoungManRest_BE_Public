@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "source_code")
+@Table(name = "study_group_source_code")
 @DiscriminatorValue("SOURCE_CODE")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StudyGroupSourceCode extends StudyGroupWorkspaceFile {

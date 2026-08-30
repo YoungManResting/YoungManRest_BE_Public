@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "document")
+@Table(name = "study_group_workspace_document")
 @DiscriminatorValue("DOCUMENT")
 @DynamicUpdate
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

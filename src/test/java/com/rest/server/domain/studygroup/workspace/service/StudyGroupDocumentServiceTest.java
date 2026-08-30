@@ -20,10 +20,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
-import com.rest.server.domain.studygroup.entity.StudyGroupMember;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
-import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.global.exception.RestApiException;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,7 +30,10 @@ class StudyGroupDocumentServiceTest {
     private StudyGroupDocumentRepository documentRepository;
 
     @Mock
-    private StudyGroupMemberRepository studyGroupMemberRepository;
+    private StudyGroupWorkspaceAccessService workspaceAccessService;
+
+    @Mock
+    private StudyGroupCollaborationInternalAccessService collaborationInternalAccessService;
 
     @Mock
     private StudyGroupCollaborationTokenService collaborationTokenService;
@@ -44,16 +44,12 @@ class StudyGroupDocumentServiceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(documentService, "webSocketUrl", "wss://collab.example.com");
-        ReflectionTestUtils.setField(documentService, "internalSecret", "internal-secret");
     }
 
     @Test
     void createsShortLivedTicketForActiveMemberAndRequestedDocument() {
-        StudyGroupMember membership = mock(StudyGroupMember.class);
         StudyGroupDocument document = mock(StudyGroupDocument.class);
-        when(membership.getStatus()).thenReturn(StudyGroupMemberStatus.ACTIVE);
-        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
-                .thenReturn(Optional.of(membership));
+        org.mockito.Mockito.doNothing().when(workspaceAccessService).assertActiveMember(1L, 10L);
         when(documentRepository.findStudyGroupDocument(10L, 20L)).thenReturn(Optional.of(document));
         when(collaborationTokenService.createToken(1L, 10L, "document", 20L, "write"))
                 .thenReturn("ticket");
@@ -67,10 +63,8 @@ class StudyGroupDocumentServiceTest {
 
     @Test
     void rejectsTicketForInactiveMember() {
-        StudyGroupMember membership = mock(StudyGroupMember.class);
-        when(membership.getStatus()).thenReturn(StudyGroupMemberStatus.PENDING);
-        when(studyGroupMemberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
-                .thenReturn(Optional.of(membership));
+        org.mockito.Mockito.doThrow(new RestApiException(StudyGroupErrorCode.FORBIDDEN))
+                .when(workspaceAccessService).assertActiveMember(1L, 10L);
 
         assertThatThrownBy(() -> documentService.createTicket(1L, 10L, 20L))
                 .isInstanceOf(RestApiException.class)

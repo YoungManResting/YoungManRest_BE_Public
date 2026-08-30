@@ -40,17 +40,16 @@ public class StudyGroupSourceCodeService {
     private final StudyGroupSourceCodeMemoRepository sourceCodeMemoRepository;
     private final StudyGroupWorkspaceFolderRepository folderRepository;
     private final StudyGroupMemberRepository studyGroupMemberRepository;
+    private final StudyGroupWorkspaceAccessService workspaceAccessService;
     private final StudyGroupCollaborationTokenService collaborationTokenService;
+    private final StudyGroupCollaborationInternalAccessService collaborationInternalAccessService;
 
     @Value("${app.collaboration.websocket-url}")
     private String webSocketUrl;
 
-    @Value("${app.collaboration.internal-secret}")
-    private String internalSecret;
-
     @Transactional(readOnly = true)
     public StudyGroupSourceCodeListResponse getSourceCodes(Long userId, Long studyGroupId) {
-        assertActiveMember(userId, studyGroupId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
         return sourceCodes(studyGroupId);
     }
 
@@ -59,7 +58,7 @@ public class StudyGroupSourceCodeService {
             Long userId,
             Long studyGroupId,
             List<SourceCodeProblemRequest> problems) {
-        assertActiveMember(userId, studyGroupId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
         var rootFolder = folderRepository
                 .findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(studyGroupId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_STUDY_GROUP));
@@ -113,16 +112,16 @@ public class StudyGroupSourceCodeService {
 
     @Transactional
     public void updateLanguage(Long userId, Long studyGroupId, Long sourceCodeId, String language) {
-        assertActiveMember(userId, studyGroupId);
-        StudyGroupSourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        StudyGroupSourceCode sourceCode = workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
         assertOwner(userId, sourceCode);
         sourceCode.updateLanguage(language);
     }
 
     @Transactional(readOnly = true)
     public SourceCodeMemoResponse getMemo(Long userId, Long studyGroupId, Long sourceCodeId) {
-        assertActiveMember(userId, studyGroupId);
-        findSourceCode(studyGroupId, sourceCodeId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
         return sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
                 .map(SourceCodeMemoResponse::from)
                 .orElseGet(SourceCodeMemoResponse::empty);
@@ -134,8 +133,8 @@ public class StudyGroupSourceCodeService {
             Long studyGroupId,
             Long sourceCodeId,
             SourceCodeMemoUpdateRequest request) {
-        assertActiveMember(userId, studyGroupId);
-        StudyGroupSourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        StudyGroupSourceCode sourceCode = workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
         assertOwner(userId, sourceCode);
         StudyGroupSourceCodeMemo memo = sourceCodeMemoRepository
                 .findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
@@ -150,8 +149,8 @@ public class StudyGroupSourceCodeService {
 
     @Transactional
     public void updateCompletion(Long userId, Long studyGroupId, Long sourceCodeId, boolean completed) {
-        assertActiveMember(userId, studyGroupId);
-        StudyGroupSourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        StudyGroupSourceCode sourceCode = workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
         assertOwner(userId, sourceCode);
         StudyGroupSourceCodeMemo memo = sourceCodeMemoRepository
                 .findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
@@ -161,8 +160,8 @@ public class StudyGroupSourceCodeService {
 
     @Transactional(readOnly = true)
     public CollaborationTicketResponse createTicket(Long userId, Long studyGroupId, Long sourceCodeId) {
-        assertActiveMember(userId, studyGroupId);
-        StudyGroupSourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        StudyGroupSourceCode sourceCode = workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
         String access = sourceCode.getOwner().getId().equals(userId) ? "write" : "read";
         return new CollaborationTicketResponse(
                 webSocketUrl,
@@ -173,7 +172,7 @@ public class StudyGroupSourceCodeService {
 
     @Transactional(readOnly = true)
     public CollaborationStateResponse getState(String providedSecret, Long sourceCodeId) {
-        assertInternalSecret(providedSecret);
+        collaborationInternalAccessService.assertAuthorized(providedSecret);
         StudyGroupSourceCode sourceCode = sourceCodeRepository.findById(sourceCodeId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_SOURCE_CODE));
         String state = sourceCode.getYjsState() == null
@@ -184,7 +183,7 @@ public class StudyGroupSourceCodeService {
 
     @Transactional
     public void updateState(String providedSecret, Long sourceCodeId, String state, String content) {
-        assertInternalSecret(providedSecret);
+        collaborationInternalAccessService.assertAuthorized(providedSecret);
         StudyGroupSourceCode sourceCode = sourceCodeRepository.findById(sourceCodeId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_SOURCE_CODE));
         sourceCode.updateYjsState(Base64.getDecoder().decode(state));
@@ -198,11 +197,6 @@ public class StudyGroupSourceCodeService {
                 sourceCodeRepository.findStudyGroupSourceCodeSummaries(studyGroupId));
     }
 
-    private StudyGroupSourceCode findSourceCode(Long studyGroupId, Long sourceCodeId) {
-        return sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(sourceCodeId, studyGroupId)
-                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_SOURCE_CODE));
-    }
-
     private String sourceKey(Long ownerUserId, String problemKey) {
         return ownerUserId + "\u0000" + problemKey;
     }
@@ -213,20 +207,4 @@ public class StudyGroupSourceCodeService {
         }
     }
 
-    private void assertActiveMember(Long userId, Long studyGroupId) {
-        var member = studyGroupMemberRepository
-                .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
-                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
-        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-    }
-
-    private void assertInternalSecret(String providedSecret) {
-        if (providedSecret == null || !java.security.MessageDigest.isEqual(
-                internalSecret.getBytes(StandardCharsets.UTF_8),
-                providedSecret.getBytes(StandardCharsets.UTF_8))) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-    }
 }

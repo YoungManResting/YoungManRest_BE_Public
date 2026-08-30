@@ -6,5 +6,6 @@ public record StudyGroupSourceCodeItem(
         String ownerNickname,
         String problemKey,
         String problemTitle,
-        String language) {
+        String language,
+        boolean completed) {
 }

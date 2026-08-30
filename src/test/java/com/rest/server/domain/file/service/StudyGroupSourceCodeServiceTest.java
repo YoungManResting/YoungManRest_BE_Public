@@ -20,6 +20,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.rest.server.domain.file.dto.request.SourceCodeProblemRequest;
 import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeItem;
 import com.rest.server.domain.file.entity.SourceCode;
+import com.rest.server.domain.file.entity.SourceCodeMemo;
+import com.rest.server.domain.file.repository.SourceCodeMemoRepository;
 import com.rest.server.domain.file.repository.SourceCodeRepository;
 import com.rest.server.domain.folder.entity.Folder;
 import com.rest.server.domain.folder.repository.FolderRepository;
@@ -35,6 +37,9 @@ class StudyGroupSourceCodeServiceTest {
 
     @Mock
     private SourceCodeRepository sourceCodeRepository;
+
+    @Mock
+    private SourceCodeMemoRepository sourceCodeMemoRepository;
 
     @Mock
     private FolderRepository folderRepository;
@@ -111,7 +116,7 @@ class StudyGroupSourceCodeServiceTest {
     void returnsSourceCodeMetadataWithoutLoadingContents() {
         mockActiveMember(1L);
         var item = new StudyGroupSourceCodeItem(
-                20L, 1L, "사용자", "problem:1", "문제", "JAVA");
+                20L, 1L, "사용자", "problem:1", "문제", "JAVA", false);
         when(sourceCodeRepository.findStudyGroupSourceCodeSummaries(10L)).thenReturn(List.of(item));
 
         var response = sourceCodeService.getSourceCodes(1L, 10L);
@@ -126,9 +131,9 @@ class StudyGroupSourceCodeServiceTest {
         StudyGroupMember member = mock(StudyGroupMember.class);
         User user = mock(User.class);
         var existing = new StudyGroupSourceCodeItem(
-                20L, 1L, "사용자", "problem:1", "이전 제목", "JAVA");
+                20L, 1L, "사용자", "problem:1", "이전 제목", "JAVA", false);
         var updated = new StudyGroupSourceCodeItem(
-                20L, 1L, "사용자", "problem:1", "새 제목", "JAVA");
+                20L, 1L, "사용자", "problem:1", "새 제목", "JAVA", false);
         when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
                 .thenReturn(Optional.of(rootFolder));
         when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
@@ -146,6 +151,37 @@ class StudyGroupSourceCodeServiceTest {
 
         verify(sourceCodeRepository).updateProblemTitle(20L, "새 제목");
         assertThat(response.sourceCodes()).containsExactly(updated);
+    }
+
+    @Test
+    void returnsAnEmptyMemoBeforeTheOwnerWritesOne() {
+        mockActiveMember(1L);
+        SourceCode sourceCode = mock(SourceCode.class);
+        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
+                .thenReturn(Optional.of(sourceCode));
+        when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L))
+                .thenReturn(Optional.empty());
+
+        var memo = sourceCodeService.getMemo(1L, 10L, 20L);
+
+        assertThat(memo.completed()).isFalse();
+        assertThat(memo.approach()).isEmpty();
+    }
+
+    @Test
+    void rejectsMemoUpdateByNonOwner() {
+        mockActiveMember(2L);
+        SourceCode sourceCode = sourceCodeOwnedBy(1L);
+        when(sourceCodeRepository.findByIdAndStudyGroupIdAndDeletedAtIsNull(20L, 10L))
+                .thenReturn(Optional.of(sourceCode));
+
+        var request = new com.rest.server.domain.file.dto.request.SourceCodeMemoUpdateRequest(
+                true, "O(n)", "O(1)", "접근", "아이디어");
+
+        assertThatThrownBy(() -> sourceCodeService.updateMemo(2L, 10L, 20L, request))
+                .isInstanceOf(RestApiException.class)
+                .extracting(exception -> ((RestApiException) exception).getErrorCode())
+                .isEqualTo(StudyGroupErrorCode.FORBIDDEN);
     }
 
     private void mockActiveMember(Long userId) {

@@ -20,10 +20,12 @@ public interface SourceCodeRepository extends JpaRepository<SourceCode, Long> {
                 owner.nickname,
                 sourceCode.problemKey,
                 sourceCode.problemTitle,
-                sourceCode.language
+                sourceCode.language,
+                coalesce(memo.completed, false)
             )
             from SourceCode sourceCode
             join sourceCode.owner owner
+            left join sourceCode.memo memo
             where sourceCode.studyGroup.id = :studyGroupId
               and sourceCode.deletedAt is null
             order by sourceCode.problemKey, owner.id

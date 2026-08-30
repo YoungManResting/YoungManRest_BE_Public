@@ -10,12 +10,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.rest.server.domain.file.dto.request.SourceCodeMemoUpdateRequest;
 import com.rest.server.domain.file.dto.request.SourceCodeProblemRequest;
 import com.rest.server.domain.file.dto.response.CollaborationStateResponse;
 import com.rest.server.domain.file.dto.response.CollaborationTicketResponse;
+import com.rest.server.domain.file.dto.response.SourceCodeMemoResponse;
 import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeItem;
 import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeListResponse;
 import com.rest.server.domain.file.entity.SourceCode;
+import com.rest.server.domain.file.entity.SourceCodeMemo;
+import com.rest.server.domain.file.repository.SourceCodeMemoRepository;
 import com.rest.server.domain.file.repository.SourceCodeRepository;
 import com.rest.server.domain.folder.repository.FolderRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
@@ -33,6 +37,7 @@ public class StudyGroupSourceCodeService {
     private static final String JAVA_TEMPLATE = "public class Solution {\n    public static void main(String[] args) {\n    }\n}\n";
 
     private final SourceCodeRepository sourceCodeRepository;
+    private final SourceCodeMemoRepository sourceCodeMemoRepository;
     private final FolderRepository folderRepository;
     private final StudyGroupMemberRepository studyGroupMemberRepository;
     private final CollaborationTokenService collaborationTokenService;
@@ -87,7 +92,8 @@ public class StudyGroupSourceCodeService {
                             member.getUser().getNickname(),
                             problem.problemKey(),
                             problem.problemTitle(),
-                            "JAVA"));
+                            "JAVA",
+                            false));
                 } else if (!sourceCode.problemTitle().equals(problem.problemTitle())) {
                     sourceCodeRepository.updateProblemTitle(sourceCode.sourceCodeId(), problem.problemTitle());
                     existingSources.put(key, new StudyGroupSourceCodeItem(
@@ -96,7 +102,8 @@ public class StudyGroupSourceCodeService {
                             sourceCode.ownerNickname(),
                             sourceCode.problemKey(),
                             problem.problemTitle(),
-                            sourceCode.language()));
+                            sourceCode.language(),
+                            sourceCode.completed()));
                 }
             }
         }
@@ -110,6 +117,36 @@ public class StudyGroupSourceCodeService {
         SourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
         assertOwner(userId, sourceCode);
         sourceCode.updateLanguage(language);
+    }
+
+    @Transactional(readOnly = true)
+    public SourceCodeMemoResponse getMemo(Long userId, Long studyGroupId, Long sourceCodeId) {
+        assertActiveMember(userId, studyGroupId);
+        findSourceCode(studyGroupId, sourceCodeId);
+        return sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
+                .map(SourceCodeMemoResponse::from)
+                .orElseGet(SourceCodeMemoResponse::empty);
+    }
+
+    @Transactional
+    public SourceCodeMemoResponse updateMemo(
+            Long userId,
+            Long studyGroupId,
+            Long sourceCodeId,
+            SourceCodeMemoUpdateRequest request) {
+        assertActiveMember(userId, studyGroupId);
+        SourceCode sourceCode = findSourceCode(studyGroupId, sourceCodeId);
+        assertOwner(userId, sourceCode);
+        SourceCodeMemo memo = sourceCodeMemoRepository
+                .findBySourceCodeIdAndDeletedAtIsNull(sourceCodeId)
+                .orElseGet(() -> sourceCodeMemoRepository.save(SourceCodeMemo.create(sourceCode)));
+        memo.update(
+                request.completed(),
+                request.timeComplexity(),
+                request.spaceComplexity(),
+                request.approach(),
+                request.keyIdea());
+        return SourceCodeMemoResponse.from(memo);
     }
 
     @Transactional(readOnly = true)

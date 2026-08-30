@@ -67,6 +67,7 @@ public class SecurityConfig {
                                 "/api/community/boards",
                                 "/api/forms/**",
                                 "/api/live-sessions/**",
+                                "/api/public/portfolios/*",
                                 "/livez",
                                 "/actuator/health/liveness",
                                 "/actuator/prometheus",

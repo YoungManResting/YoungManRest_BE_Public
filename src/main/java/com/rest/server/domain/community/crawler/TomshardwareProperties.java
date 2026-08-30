@@ -17,7 +17,7 @@ public class TomshardwareProperties {
     private boolean enabled;
 
     @NotBlank
-    private String cron = "0 10 9 * * *";
+    private String cron = "0 0 5 * * *";
 
     @Min(1)
     @Max(10)

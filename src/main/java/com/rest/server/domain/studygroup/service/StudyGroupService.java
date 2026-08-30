@@ -20,10 +20,11 @@ import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
-import com.rest.server.domain.file.entity.Document;
-import com.rest.server.domain.file.repository.DocumentRepository;
-import com.rest.server.domain.folder.entity.Folder;
-import com.rest.server.domain.folder.repository.FolderRepository;
+import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
+import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
+import com.rest.server.domain.studygroup.workspace.service.StudyGroupDocumentService;
+import com.rest.server.domain.studygroup.workspace.entity.StudyGroupWorkspaceFolder;
+import com.rest.server.domain.studygroup.workspace.repository.StudyGroupWorkspaceFolderRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.exception.UserErrorCode;
 import com.rest.server.domain.user.repository.UserRepository;
@@ -38,8 +39,9 @@ public class StudyGroupService {
     private final UserRepository userRepository;
     private final StudyGroupRepository studyGroupRepository;
     private final StudyGroupMemberRepository studyGroupMemberRepository;
-    private final FolderRepository folderRepository;
-    private final DocumentRepository documentRepository;
+    private final StudyGroupWorkspaceFolderRepository folderRepository;
+    private final StudyGroupDocumentRepository documentRepository;
+    private final StudyGroupDocumentService documentService;
 
     @Transactional(readOnly = true)
     public StudyGroupListResponse getStudyGroups(Long userId, Long cursor, int size) {
@@ -80,9 +82,9 @@ public class StudyGroupService {
                 null,
                 Instant.now());
         studyGroupMemberRepository.save(ownerMembership);
-        Folder rootFolder = folderRepository.save(Folder.createRoot(owner, studyGroup, name));
-        documentRepository.save(Document.create(rootFolder, "README.md", "# " + name + "\n"));
-        documentRepository.save(Document.create(rootFolder, "일정.md", "# 일정\n"));
+        StudyGroupWorkspaceFolder rootFolder = folderRepository.save(StudyGroupWorkspaceFolder.createRoot(owner, studyGroup, name));
+        documentRepository.save(StudyGroupDocument.create(rootFolder, "README.md", "# " + name + "\n"));
+        documentRepository.save(StudyGroupDocument.create(rootFolder, "일정.md", "# 일정\n"));
         return studyGroup.getId();
     }
 
@@ -164,7 +166,9 @@ public class StudyGroupService {
 
     @Transactional
     public void acceptInvitation(Long userId, Long invitationId) {
-        findPendingInvitation(userId, invitationId).accept();
+        StudyGroupMember invitation = findPendingInvitation(userId, invitationId);
+        invitation.accept();
+        documentService.reconcileScheduleForStudyGroup(invitation.getStudyGroup().getId());
     }
 
     @Transactional

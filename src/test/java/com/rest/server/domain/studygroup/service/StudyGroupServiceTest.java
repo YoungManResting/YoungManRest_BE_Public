@@ -25,8 +25,9 @@ import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
-import com.rest.server.domain.file.repository.DocumentRepository;
-import com.rest.server.domain.folder.repository.FolderRepository;
+import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
+import com.rest.server.domain.studygroup.workspace.repository.StudyGroupWorkspaceFolderRepository;
+import com.rest.server.domain.studygroup.workspace.service.StudyGroupDocumentService;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
 import com.rest.server.global.exception.RestApiException;
@@ -44,10 +45,13 @@ class StudyGroupServiceTest {
     private StudyGroupMemberRepository studyGroupMemberRepository;
 
     @Mock
-    private FolderRepository folderRepository;
+    private StudyGroupWorkspaceFolderRepository folderRepository;
 
     @Mock
-    private DocumentRepository documentRepository;
+    private StudyGroupDocumentRepository documentRepository;
+
+    @Mock
+    private StudyGroupDocumentService documentService;
 
     @InjectMocks
     private StudyGroupService studyGroupService;
@@ -168,6 +172,7 @@ class StudyGroupServiceTest {
 
         assertThat(invitation.getStatus()).isEqualTo(StudyGroupMemberStatus.ACTIVE);
         assertThat(invitation.getJoinedAt()).isNotNull();
+        verify(documentService).reconcileScheduleForStudyGroup(invitation.getStudyGroup().getId());
     }
 
     @Test

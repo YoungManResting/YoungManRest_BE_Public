@@ -6,13 +6,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.file.dto.request.SourceCodeLanguageUpdateRequest;
+import com.rest.server.domain.file.dto.request.SourceCodeMemoUpdateRequest;
 import com.rest.server.domain.file.dto.request.SourceCodeSyncRequest;
 import com.rest.server.domain.file.dto.response.CollaborationTicketResponse;
+import com.rest.server.domain.file.dto.response.SourceCodeMemoResponse;
 import com.rest.server.domain.file.dto.response.StudyGroupSourceCodeListResponse;
 import com.rest.server.domain.file.service.StudyGroupSourceCodeService;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
@@ -51,6 +54,24 @@ public class StudyGroupSourceCodeController {
         sourceCodeService.updateLanguage(
                 requireUserId(principal), studyGroupId, sourceCodeId, request.language());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/memo")
+    public SourceCodeMemoResponse getMemo(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long studyGroupId,
+            @PathVariable Long sourceCodeId) {
+        return sourceCodeService.getMemo(requireUserId(principal), studyGroupId, sourceCodeId);
+    }
+
+    @PutMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/memo")
+    public SourceCodeMemoResponse updateMemo(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long studyGroupId,
+            @PathVariable Long sourceCodeId,
+            @RequestBody @Valid SourceCodeMemoUpdateRequest request) {
+        return sourceCodeService.updateMemo(
+                requireUserId(principal), studyGroupId, sourceCodeId, request);
     }
 
     @PostMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/collaboration-ticket")

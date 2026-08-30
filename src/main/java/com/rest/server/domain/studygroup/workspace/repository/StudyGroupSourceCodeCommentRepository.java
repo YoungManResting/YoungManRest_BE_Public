@@ -22,6 +22,8 @@ public interface StudyGroupSourceCodeCommentRepository extends JpaRepository<Stu
     List<StudyGroupSourceCodeComment> findActiveCommentsBySourceCodeId(
             @Param("sourceCodeId") Long sourceCodeId);
 
+    List<StudyGroupSourceCodeComment> findBySourceCodeId(Long sourceCodeId);
+
     Optional<StudyGroupSourceCodeComment> findByIdAndSourceCodeIdAndDeletedAtIsNull(
             Long id, Long sourceCodeId);
 }

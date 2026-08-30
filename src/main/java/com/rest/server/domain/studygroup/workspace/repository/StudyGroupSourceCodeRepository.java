@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -33,16 +32,16 @@ public interface StudyGroupSourceCodeRepository extends JpaRepository<StudyGroup
     List<StudyGroupSourceCodeItem> findStudyGroupSourceCodeSummaries(
             @Param("studyGroupId") Long studyGroupId);
 
-    @Modifying
     @Query("""
-            update StudyGroupSourceCode sourceCode
-            set sourceCode.problemTitle = :problemTitle
-            where sourceCode.id = :sourceCodeId
-              and sourceCode.deletedAt is null
+            select sourceCode
+            from StudyGroupSourceCode sourceCode
+            join fetch sourceCode.owner
+            where sourceCode.studyGroup.id = :studyGroupId
             """)
-    int updateProblemTitle(
-            @Param("sourceCodeId") Long sourceCodeId,
-            @Param("problemTitle") String problemTitle);
+    List<StudyGroupSourceCode> findAllByStudyGroupIdIncludingDeleted(
+            @Param("studyGroupId") Long studyGroupId);
 
     Optional<StudyGroupSourceCode> findByIdAndStudyGroupIdAndDeletedAtIsNull(Long id, Long studyGroupId);
+
+    Optional<StudyGroupSourceCode> findByIdAndDeletedAtIsNull(Long id);
 }

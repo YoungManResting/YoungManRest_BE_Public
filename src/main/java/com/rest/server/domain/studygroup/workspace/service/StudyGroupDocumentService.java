@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationStateResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationTicketResponse;
+import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationDocumentUpdateResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupDocumentItem;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupDocumentListResponse;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
@@ -24,6 +25,8 @@ public class StudyGroupDocumentService {
 
     private final StudyGroupDocumentRepository documentRepository;
     private final StudyGroupWorkspaceAccessService workspaceAccessService;
+    private final StudyGroupScheduleParser scheduleParser;
+    private final StudyGroupSourceCodeService sourceCodeService;
     private final StudyGroupCollaborationTokenService collaborationTokenService;
     private final StudyGroupCollaborationInternalAccessService collaborationInternalAccessService;
 
@@ -63,14 +66,28 @@ public class StudyGroupDocumentService {
     }
 
     @Transactional
-    public void updateState(String providedSecret, Long documentId, String state, String content) {
+    public CollaborationDocumentUpdateResponse updateState(
+            String providedSecret, Long documentId, String state, String content) {
         collaborationInternalAccessService.assertAuthorized(providedSecret);
         StudyGroupDocument document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_DOCUMENT));
         document.updateYjsState(Base64.getDecoder().decode(state));
-        if (content != null) {
-            document.updateContent(content);
+        if (content == null) {
+            return new CollaborationDocumentUpdateResponse(false);
         }
+        document.updateContent(content);
+        boolean sourceCodesChanged = "일정.md".equals(document.getName())
+                && sourceCodeService.reconcileSchedule(
+                        document.getFolder().getStudyGroup().getId(),
+                        scheduleParser.parseProblems(content));
+        return new CollaborationDocumentUpdateResponse(sourceCodesChanged);
+    }
+
+    @Transactional
+    public void reconcileScheduleForStudyGroup(Long studyGroupId) {
+        StudyGroupDocument schedule = documentRepository.findScheduleDocument(studyGroupId)
+                .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_DOCUMENT));
+        sourceCodeService.reconcileSchedule(studyGroupId, scheduleParser.parseProblems(schedule.getContent()));
     }
 
     private StudyGroupDocument findDocument(Long studyGroupId, Long documentId) {

@@ -22,6 +22,7 @@ import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.repository.StudyGroupRepository;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
+import com.rest.server.domain.studygroup.workspace.service.StudyGroupDocumentService;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupWorkspaceFolder;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupWorkspaceFolderRepository;
 import com.rest.server.domain.user.entity.User;
@@ -40,6 +41,7 @@ public class StudyGroupService {
     private final StudyGroupMemberRepository studyGroupMemberRepository;
     private final StudyGroupWorkspaceFolderRepository folderRepository;
     private final StudyGroupDocumentRepository documentRepository;
+    private final StudyGroupDocumentService documentService;
 
     @Transactional(readOnly = true)
     public StudyGroupListResponse getStudyGroups(Long userId, Long cursor, int size) {
@@ -164,7 +166,9 @@ public class StudyGroupService {
 
     @Transactional
     public void acceptInvitation(Long userId, Long invitationId) {
-        findPendingInvitation(userId, invitationId).accept();
+        StudyGroupMember invitation = findPendingInvitation(userId, invitationId);
+        invitation.accept();
+        documentService.reconcileScheduleForStudyGroup(invitation.getStudyGroup().getId());
     }
 
     @Transactional

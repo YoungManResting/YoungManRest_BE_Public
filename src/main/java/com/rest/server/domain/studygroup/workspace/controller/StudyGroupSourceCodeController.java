@@ -14,7 +14,6 @@ import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeCompletionUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeLanguageUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeMemoUpdateRequest;
-import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeSyncRequest;
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationTicketResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeMemoResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupSourceCodeListResponse;
@@ -36,14 +35,6 @@ public class StudyGroupSourceCodeController {
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @PathVariable Long studyGroupId) {
         return sourceCodeService.getSourceCodes(requireUserId(principal), studyGroupId);
-    }
-
-    @PostMapping("/api/study-groups/{studyGroupId}/source-codes/sync")
-    public StudyGroupSourceCodeListResponse syncSourceCodes(
-            @AuthenticationPrincipal ApplicationUserPrincipal principal,
-            @PathVariable Long studyGroupId,
-            @RequestBody @Valid SourceCodeSyncRequest request) {
-        return sourceCodeService.syncSourceCodes(requireUserId(principal), studyGroupId, request.problems());
     }
 
     @PatchMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}")

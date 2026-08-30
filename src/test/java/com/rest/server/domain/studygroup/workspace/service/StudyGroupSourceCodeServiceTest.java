@@ -17,12 +17,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeProblemRequest;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupSourceCodeItem;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCode;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCodeMemo;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCodeMemoRepository;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCodeRepository;
+import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCodeCommentRepository;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupWorkspaceFolder;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupWorkspaceFolderRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
@@ -40,6 +40,9 @@ class StudyGroupSourceCodeServiceTest {
 
     @Mock
     private StudyGroupSourceCodeMemoRepository sourceCodeMemoRepository;
+
+    @Mock
+    private StudyGroupSourceCodeCommentRepository sourceCodeCommentRepository;
 
     @Mock
     private StudyGroupWorkspaceFolderRepository folderRepository;
@@ -127,32 +130,84 @@ class StudyGroupSourceCodeServiceTest {
     }
 
     @Test
-    void syncUpdatesProblemTitleWithoutLoadingSourceCodeContents() {
-        mockActiveMember(1L);
+    void reconcileUpdatesProblemTitle() {
         StudyGroupWorkspaceFolder rootFolder = mock(StudyGroupWorkspaceFolder.class);
         StudyGroupMember member = mock(StudyGroupMember.class);
         User user = mock(User.class);
-        var existing = new StudyGroupSourceCodeItem(
-                20L, 1L, "사용자", "problem:1", "이전 제목", "JAVA", false);
-        var updated = new StudyGroupSourceCodeItem(
-                20L, 1L, "사용자", "problem:1", "새 제목", "JAVA", false);
+        StudyGroupSourceCode existing = mock(StudyGroupSourceCode.class);
         when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
                 .thenReturn(Optional.of(rootFolder));
         when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
                 10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of(member));
         when(member.getUser()).thenReturn(user);
         when(user.getId()).thenReturn(1L);
-        when(sourceCodeRepository.findStudyGroupSourceCodeSummaries(10L))
-                .thenReturn(List.of(existing))
-                .thenReturn(List.of(updated));
+        when(existing.getOwner()).thenReturn(user);
+        when(existing.getProblemKey()).thenReturn("problem:1");
+        when(existing.getProblemTitle()).thenReturn("이전 제목");
+        when(sourceCodeRepository.findAllByStudyGroupIdIncludingDeleted(10L)).thenReturn(List.of(existing));
 
-        var response = sourceCodeService.syncSourceCodes(
-                1L,
+        boolean changed = sourceCodeService.reconcileSchedule(
                 10L,
-                List.of(new SourceCodeProblemRequest("problem:1", "새 제목")));
+                List.of(new StudyGroupScheduleProblem("problem:1", "새 제목")));
 
-        verify(sourceCodeRepository).updateProblemTitle(20L, "새 제목");
-        assertThat(response.sourceCodes()).containsExactly(updated);
+        verify(existing).updateProblemTitle("새 제목");
+        assertThat(changed).isTrue();
+    }
+
+    @Test
+    void reconcileSoftDeletesRemovedSourceCodeWithMemoAndComments() {
+        StudyGroupWorkspaceFolder rootFolder = mock(StudyGroupWorkspaceFolder.class);
+        StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
+        StudyGroupSourceCodeMemo memo = mock(StudyGroupSourceCodeMemo.class);
+        var comment = mock(com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCodeComment.class);
+        when(sourceCode.getId()).thenReturn(20L);
+        when(sourceCode.getProblemKey()).thenReturn("problem:1");
+        when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
+                .thenReturn(Optional.of(rootFolder));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
+                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of());
+        when(sourceCodeRepository.findAllByStudyGroupIdIncludingDeleted(10L)).thenReturn(List.of(sourceCode));
+        when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(memo));
+        when(sourceCodeCommentRepository.findBySourceCodeId(20L)).thenReturn(List.of(comment));
+
+        boolean changed = sourceCodeService.reconcileSchedule(10L, List.of());
+
+        verify(sourceCode).delete();
+        verify(memo).delete();
+        verify(comment).delete();
+        assertThat(changed).isTrue();
+    }
+
+    @Test
+    void reconcileRestoresAReaddedSourceCodeWithMemoAndComments() {
+        StudyGroupWorkspaceFolder rootFolder = mock(StudyGroupWorkspaceFolder.class);
+        StudyGroupMember member = mock(StudyGroupMember.class);
+        StudyGroupSourceCode sourceCode = sourceCodeOwnedBy(1L);
+        User owner = sourceCode.getOwner();
+        StudyGroupSourceCodeMemo memo = mock(StudyGroupSourceCodeMemo.class);
+        var comment = mock(com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCodeComment.class);
+        when(sourceCode.getId()).thenReturn(20L);
+        when(sourceCode.getProblemKey()).thenReturn("problem:1");
+        when(sourceCode.getProblemTitle()).thenReturn("문제");
+        when(sourceCode.isDeleted()).thenReturn(true);
+        when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
+                .thenReturn(Optional.of(rootFolder));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
+                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of(member));
+        when(member.getUser()).thenReturn(owner);
+        when(sourceCodeRepository.findAllByStudyGroupIdIncludingDeleted(10L)).thenReturn(List.of(sourceCode));
+        when(sourceCodeMemoRepository.findBySourceCodeId(20L)).thenReturn(Optional.of(memo));
+        when(memo.isDeleted()).thenReturn(true);
+        when(sourceCodeCommentRepository.findBySourceCodeId(20L)).thenReturn(List.of(comment));
+        when(comment.isDeleted()).thenReturn(true);
+
+        boolean changed = sourceCodeService.reconcileSchedule(
+                10L, List.of(new StudyGroupScheduleProblem("problem:1", "문제")));
+
+        verify(sourceCode).restore();
+        verify(memo).restore();
+        verify(comment).restore();
+        assertThat(changed).isTrue();
     }
 
     @Test

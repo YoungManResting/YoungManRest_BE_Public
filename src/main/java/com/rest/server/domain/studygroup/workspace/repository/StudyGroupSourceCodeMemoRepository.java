@@ -9,4 +9,6 @@ import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCodeMe
 public interface StudyGroupSourceCodeMemoRepository extends JpaRepository<StudyGroupSourceCodeMemo, Long> {
 
     Optional<StudyGroupSourceCodeMemo> findBySourceCodeIdAndDeletedAtIsNull(Long sourceCodeId);
+
+    Optional<StudyGroupSourceCodeMemo> findBySourceCodeId(Long sourceCodeId);
 }

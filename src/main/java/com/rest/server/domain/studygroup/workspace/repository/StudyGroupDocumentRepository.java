@@ -35,4 +35,15 @@ public interface StudyGroupDocumentRepository extends JpaRepository<StudyGroupDo
     Optional<StudyGroupDocument> findStudyGroupDocument(
             @Param("studyGroupId") Long studyGroupId,
             @Param("documentId") Long documentId);
+
+    @Query("""
+            select document
+            from StudyGroupDocument document
+            join fetch document.folder folder
+            where folder.studyGroup.id = :studyGroupId
+              and document.name = '일정.md'
+              and document.deletedAt is null
+              and folder.deletedAt is null
+            """)
+    Optional<StudyGroupDocument> findScheduleDocument(@Param("studyGroupId") Long studyGroupId);
 }

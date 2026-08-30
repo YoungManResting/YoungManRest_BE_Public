@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.studygroup.workspace.dto.request.CollaborationStateUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationStateResponse;
+import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationDocumentUpdateResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeCommentResponse;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupDocumentService;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupSourceCodeCommentService;
@@ -34,12 +35,11 @@ public class CollaborationInternalController {
     }
 
     @PutMapping("/api/internal/collaboration/documents/{documentId}")
-    public ResponseEntity<Void> updateState(
+    public CollaborationDocumentUpdateResponse updateState(
             @RequestHeader(value = "X-Collaboration-Secret", required = false) String secret,
             @PathVariable Long documentId,
             @RequestBody @Valid CollaborationStateUpdateRequest request) {
-        documentService.updateState(secret, documentId, request.state(), request.content());
-        return ResponseEntity.noContent().build();
+        return documentService.updateState(secret, documentId, request.state(), request.content());
     }
 
     @GetMapping("/api/internal/collaboration/source-codes/{sourceCodeId}")

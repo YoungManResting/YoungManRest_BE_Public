@@ -19,7 +19,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupDocument;
+import com.rest.server.domain.studygroup.workspace.entity.StudyGroupWorkspaceFolder;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupDocumentRepository;
+import com.rest.server.domain.studygroup.entity.StudyGroup;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
@@ -37,6 +39,12 @@ class StudyGroupDocumentServiceTest {
 
     @Mock
     private StudyGroupCollaborationTokenService collaborationTokenService;
+
+    @Mock
+    private StudyGroupScheduleParser scheduleParser;
+
+    @Mock
+    private StudyGroupSourceCodeService sourceCodeService;
 
     @InjectMocks
     private StudyGroupDocumentService documentService;
@@ -86,5 +94,26 @@ class StudyGroupDocumentServiceTest {
 
         verify(document).updateYjsState(argThat(actual -> java.util.Arrays.equals(actual, state)));
         verify(document).updateContent("# 변경된 문서");
+    }
+
+    @Test
+    void reconcilesSourceCodesWhenSavingTheScheduleDocument() {
+        StudyGroupDocument document = mock(StudyGroupDocument.class);
+        StudyGroupWorkspaceFolder folder = mock(StudyGroupWorkspaceFolder.class);
+        StudyGroup studyGroup = mock(StudyGroup.class);
+        var problems = java.util.List.of(new StudyGroupScheduleProblem("problem:1", "문제"));
+        when(documentRepository.findById(20L)).thenReturn(Optional.of(document));
+        when(document.getName()).thenReturn("일정.md");
+        when(document.getFolder()).thenReturn(folder);
+        when(folder.getStudyGroup()).thenReturn(studyGroup);
+        when(studyGroup.getId()).thenReturn(10L);
+        when(scheduleParser.parseProblems("# 일정")).thenReturn(problems);
+        when(sourceCodeService.reconcileSchedule(10L, problems)).thenReturn(true);
+
+        var response = documentService.updateState(
+                "internal-secret", 20L, Base64.getEncoder().encodeToString(new byte[] { 1 }), "# 일정");
+
+        assertThat(response.sourceCodesChanged()).isTrue();
+        verify(sourceCodeService).reconcileSchedule(10L, problems);
     }
 }

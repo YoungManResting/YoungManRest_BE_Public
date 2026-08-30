@@ -28,6 +28,7 @@ import com.rest.server.domain.community.service.CommunityBoardService;
 import com.rest.server.domain.community.service.CommunityCommentService;
 import com.rest.server.domain.community.service.CommunityImageService;
 import com.rest.server.domain.community.service.CommunityPostService;
+import com.rest.server.domain.community.service.CommunityPostSeoService;
 import com.rest.server.global.exception.RestApiException;
 
 import jakarta.validation.Valid;
@@ -40,6 +41,7 @@ public class CommunityBoardController {
     private final CommunityBoardService communityBoardService;
     private final CommunityCommentService communityCommentService;
     private final CommunityPostService communityPostService;
+    private final CommunityPostSeoService communityPostSeoService;
     private final CommunityImageService communityImageService;
 
     @GetMapping("/api/community/boards")
@@ -111,6 +113,7 @@ public class CommunityBoardController {
                 request.title(),
                 request.content(),
                 request.attachmentIds());
+        communityPostSeoService.generateAndSave(postId);
         return ResponseEntity.status(201).body(new CommunityPostCreateResponse(postId));
     }
 

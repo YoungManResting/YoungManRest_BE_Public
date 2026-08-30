@@ -1,6 +1,13 @@
 package com.rest.server.domain.community.service;
 
 import java.time.Duration;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +29,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -33,6 +41,10 @@ public class CommunityImageService {
     private static final Duration UPLOAD_URL_DURATION = Duration.ofMinutes(10);
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
             "image/jpeg", "image/png", "image/gif", "image/webp");
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
@@ -81,6 +93,59 @@ public class CommunityImageService {
             } catch (S3Exception exception) {
                 throw new RestApiException(CommunityErrorCode.INVALID_ATTACHMENT);
             }
+        }
+    }
+
+    public String copyTomshardwareImage(Long userId, String sourceUrl) {
+        if (bucket.isBlank() || cdnBaseUrl.isBlank()) {
+            throw new RestApiException(CommunityErrorCode.STORAGE_NOT_CONFIGURED);
+        }
+        URI uri = URI.create(sourceUrl);
+        if (!"https".equals(uri.getScheme()) || uri.getHost() == null || !uri.getHost().endsWith("futurecdn.net")) {
+            throw new RestApiException(CommunityErrorCode.INVALID_IMAGE);
+        }
+        try {
+            HttpResponse<InputStream> response = HTTP_CLIENT.send(HttpRequest.newBuilder(uri)
+                    .header("User-Agent", "YoungManRestNewsBot/1.0 (+https://xn--os4bm5dj7a.com)")
+                    .GET()
+                    .build(), HttpResponse.BodyHandlers.ofInputStream());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new RestApiException(CommunityErrorCode.INVALID_IMAGE);
+            }
+            String contentType = response.headers().firstValue("Content-Type")
+                    .map(value -> value.split(";", 2)[0].trim().toLowerCase())
+                    .orElse("");
+            byte[] bytes;
+            try (InputStream input = response.body()) {
+                bytes = readImage(input);
+            }
+            validateImage(contentType, bytes.length);
+            String objectKey = "community/" + userId + "/tomshardware/" + UUID.randomUUID();
+            s3Client.putObject(PutObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(objectKey)
+                    .contentType(contentType)
+                    .build(), RequestBody.fromBytes(bytes));
+            return cdnUrl(objectKey);
+        } catch (IOException exception) {
+            throw new RestApiException(CommunityErrorCode.INVALID_IMAGE);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new RestApiException(CommunityErrorCode.INVALID_IMAGE);
+        }
+    }
+
+    private byte[] readImage(InputStream input) throws IOException {
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                if (output.size() + read > MAX_IMAGE_SIZE) {
+                    throw new RestApiException(CommunityErrorCode.IMAGE_TOO_LARGE);
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
         }
     }
 

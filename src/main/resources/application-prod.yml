@@ -2,3 +2,6 @@ app:
   judge:
     base-url: ${JUDGE_BASE_URL}
     token: ${JUDGE_INTERNAL_TOKEN}
+  tomshardware:
+    enabled: ${TOMSHARDWARE_ENABLED:true}
+    publisher-user-id: ${TOMSHARDWARE_PUBLISHER_USER_ID:2}

@@ -12,4 +12,6 @@ public interface CommunityBoardRepository extends JpaRepository<CommunityBoard, 
     List<CommunityBoard> findByDeletedAtIsNullOrderByDisplayOrderAsc();
 
     Optional<CommunityBoard> findByIdAndDeletedAtIsNull(Long id);
+
+    Optional<CommunityBoard> findBySlugAndDeletedAtIsNull(String slug);
 }

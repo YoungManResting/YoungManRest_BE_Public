@@ -51,6 +51,26 @@ public class CommunityPost extends BaseEntity {
     @Column(name = "view_count", nullable = false)
     private long viewCount;
 
+    @Column(name = "seo_slug", length = 200)
+    private String seoSlug;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "primary_keywords", columnDefinition = "jsonb")
+    private JsonNode primaryKeywords;
+
+    @Column(name = "meta_description", length = 320)
+    private String metaDescription;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "faqs", columnDefinition = "jsonb")
+    private JsonNode faqs;
+
+    @Column(name = "ai_summary", columnDefinition = "text")
+    private String aiSummary;
+
+    @Column(name = "source_url", length = 2048)
+    private String sourceUrl;
+
     private CommunityPost(CommunityBoard board, User author, String title, JsonNode content, boolean anonymous) {
         this.board = board;
         this.author = author;
@@ -70,5 +90,22 @@ public class CommunityPost extends BaseEntity {
 
     public void increaseViewCount() {
         viewCount++;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public void applySeo(
+            String seoSlug,
+            JsonNode primaryKeywords,
+            String metaDescription,
+            JsonNode faqs,
+            String aiSummary) {
+        this.seoSlug = seoSlug;
+        this.primaryKeywords = primaryKeywords;
+        this.metaDescription = metaDescription;
+        this.faqs = faqs;
+        this.aiSummary = aiSummary;
     }
 }

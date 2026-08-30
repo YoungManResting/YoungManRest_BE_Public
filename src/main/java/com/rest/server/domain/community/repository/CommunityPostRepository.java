@@ -16,4 +16,8 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
     List<CommunityPost> findTop3ByDeletedAtIsNullOrderByViewCountDescCreatedAtDesc();
 
     Optional<CommunityPost> findByIdAndDeletedAtIsNull(Long id);
+
+    boolean existsBySourceUrl(String sourceUrl);
+
+    long countBySourceUrlIsNotNull();
 }

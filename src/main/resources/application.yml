@@ -55,6 +55,13 @@ spring:
             jwk-set-uri: https://appleid.apple.com/auth/keys
             issuer-uri: https://appleid.apple.com
             user-name-attribute: sub
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: gpt-5.6-luna
+          temperature: 1
 
 server:
   forward-headers-strategy: framework

@@ -185,6 +185,16 @@ cp src/main/resources/application-local.yml.example \
   src/main/resources/application-local.yml
 ```
 
+OpenAI 키는 프로젝트 루트의 로컬 전용 `.env`에서만 관리합니다. `.env`는 Git에
+포함되지 않으며 애플리케이션이 시작될 때 자동으로 읽습니다.
+
+```bash
+cp .env.example .env
+```
+
+`.env`에는 `OPENAI_API_KEY` 하나만 설정합니다. `application-local.yml`에는
+OpenAI 키를 추가하지 않습니다.
+
 기본 프로필은 `local`이므로 별도 옵션 없이 `./gradlew bootRun`으로 실행할 수 있습니다.
 다른 프로필을 실행할 때는 `SPRING_PROFILES_ACTIVE=<profile>` 환경 변수를 지정합니다.
 

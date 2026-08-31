@@ -12,16 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeCompletionUpdateRequest;
-import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeAnalysisCreateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeLanguageUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.request.SourceCodeMemoUpdateRequest;
 import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationTicketResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeMemoResponse;
-import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisListResponse;
-import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupSourceCodeListResponse;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupSourceCodeService;
-import com.rest.server.domain.studygroup.workspace.service.SourceCodeAnalysisService;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.global.exception.RestApiException;
 
@@ -33,7 +29,6 @@ import lombok.RequiredArgsConstructor;
 public class StudyGroupSourceCodeController {
 
     private final StudyGroupSourceCodeService sourceCodeService;
-    private final SourceCodeAnalysisService sourceCodeAnalysisService;
 
     @GetMapping("/api/study-groups/{studyGroupId}/source-codes")
     public StudyGroupSourceCodeListResponse getSourceCodes(
@@ -88,25 +83,6 @@ public class StudyGroupSourceCodeController {
             @PathVariable Long studyGroupId,
             @PathVariable Long sourceCodeId) {
         return sourceCodeService.createTicket(requireUserId(principal), studyGroupId, sourceCodeId);
-    }
-
-    @GetMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/analyses")
-    public SourceCodeAnalysisListResponse getAnalyses(
-            @AuthenticationPrincipal ApplicationUserPrincipal principal,
-            @PathVariable Long studyGroupId,
-            @PathVariable Long sourceCodeId) {
-        return sourceCodeAnalysisService.getAnalyses(
-                requireUserId(principal), studyGroupId, sourceCodeId);
-    }
-
-    @PostMapping("/api/study-groups/{studyGroupId}/source-codes/{sourceCodeId}/analyses")
-    public SourceCodeAnalysisResponse analyzeSourceCode(
-            @AuthenticationPrincipal ApplicationUserPrincipal principal,
-            @PathVariable Long studyGroupId,
-            @PathVariable Long sourceCodeId,
-            @RequestBody @Valid SourceCodeAnalysisCreateRequest request) {
-        return sourceCodeAnalysisService.analyze(
-                requireUserId(principal), studyGroupId, sourceCodeId, request.sourceCode());
     }
 
     private Long requireUserId(ApplicationUserPrincipal principal) {

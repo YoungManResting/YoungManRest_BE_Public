@@ -17,6 +17,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.rest.server.domain.codeexecution.dto.request.CodeExecutionRequest;
 import com.rest.server.domain.codeexecution.entity.CodeExecutionStatus;
@@ -87,6 +88,11 @@ public class JudgeClient {
                     .retrieve()
                     .body(JudgeResult.class);
             return result == null ? JudgeResult.systemError() : result.sanitized();
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() == 429) {
+                throw new JudgeCapacityExceededException();
+            }
+            return JudgeResult.systemError();
         } catch (RestClientException | IllegalArgumentException exception) {
             return JudgeResult.systemError();
         }

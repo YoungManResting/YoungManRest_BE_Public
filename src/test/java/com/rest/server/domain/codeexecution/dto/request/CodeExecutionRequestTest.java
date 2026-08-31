@@ -28,23 +28,23 @@ class CodeExecutionRequestTest {
     void acceptsSourceAndInputWithinUtf8ByteLimits() {
         CodeExecutionRequest request = new CodeExecutionRequest(
                 CodeExecutionLanguage.PYTHON,
-                "가".repeat(21_845),
-                "1\n");
+                "가".repeat(87_381),
+                "가".repeat(87_381));
 
         assertThat(VALIDATOR.validate(request)).isEmpty();
     }
 
     @Test
-    void rejectsSourceLargerThan64KiBInUtf8Bytes() {
+    void rejectsSourceLargerThan256KiBInUtf8Bytes() {
         CodeExecutionRequest request = new CodeExecutionRequest(
                 CodeExecutionLanguage.PYTHON,
-                "가".repeat(21_846),
+                "가".repeat(87_382),
                 "");
 
         Set<ConstraintViolation<CodeExecutionRequest>> violations = VALIDATOR.validate(request);
 
         assertThat(violations)
                 .extracting(ConstraintViolation::getMessage)
-                .contains("소스 코드는 64KiB 이하여야 합니다.");
+                .contains("소스 코드는 256KiB 이하여야 합니다.");
     }
 }

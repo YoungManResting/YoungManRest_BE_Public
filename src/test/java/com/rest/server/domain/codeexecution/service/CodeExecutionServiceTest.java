@@ -3,6 +3,7 @@ package com.rest.server.domain.codeexecution.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,9 @@ import com.rest.server.domain.codeexecution.dto.response.CodeExecutionResponse;
 import com.rest.server.domain.codeexecution.entity.CodeExecution;
 import com.rest.server.domain.codeexecution.entity.CodeExecutionLanguage;
 import com.rest.server.domain.codeexecution.entity.CodeExecutionStatus;
+import com.rest.server.domain.codeexecution.exception.CodeExecutionErrorCode;
 import com.rest.server.domain.codeexecution.service.JudgeClient.JudgeResult;
+import com.rest.server.global.exception.RestApiException;
 
 class CodeExecutionServiceTest {
 
@@ -55,5 +58,27 @@ class CodeExecutionServiceTest {
         order.verify(persistenceService).complete(1L, judgeResult);
         assertThat(response.status()).isEqualTo(CodeExecutionStatus.SUCCESS);
         assertThat(response.stdout()).isEqualTo("hello\n");
+    }
+
+    @Test
+    void completesTheExecutionLogThenReturnsTooManyRequestsWhenJudgeIsAtCapacity() {
+        CodeExecutionPersistenceService persistenceService = mock(CodeExecutionPersistenceService.class);
+        JudgeClient judgeClient = mock(JudgeClient.class);
+        CodeExecution execution = mock(CodeExecution.class);
+        CodeExecutionRequest request = new CodeExecutionRequest(
+                CodeExecutionLanguage.PYTHON,
+                "print(1)",
+                "");
+
+        when(execution.getId()).thenReturn(1L);
+        when(persistenceService.start(2L, 3L, request)).thenReturn(execution);
+        when(judgeClient.execute(request)).thenThrow(new JudgeCapacityExceededException());
+
+        RestApiException exception = org.assertj.core.api.Assertions.catchThrowableOfType(
+                () -> new CodeExecutionService(persistenceService, judgeClient).execute(2L, 3L, request),
+                RestApiException.class);
+
+        assertThat(exception.getErrorCode()).isEqualTo(CodeExecutionErrorCode.CAPACITY_EXCEEDED);
+        verify(persistenceService).complete(1L, JudgeResult.systemError());
     }
 }

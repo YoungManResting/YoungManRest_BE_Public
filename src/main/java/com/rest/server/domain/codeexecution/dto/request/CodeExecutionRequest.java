@@ -17,15 +17,15 @@ public record CodeExecutionRequest(
         @NotNull(message = "표준 입력은 null일 수 없습니다.")
         String standardInput) {
 
-    private static final int MAX_SOURCE_BYTES = 64 * 1024;
-    private static final int MAX_INPUT_BYTES = 32 * 1024;
+    private static final int MAX_SOURCE_BYTES = 256 * 1024;
+    private static final int MAX_INPUT_BYTES = 256 * 1024;
 
-    @AssertTrue(message = "소스 코드는 64KiB 이하여야 합니다.")
+    @AssertTrue(message = "소스 코드는 256KiB 이하여야 합니다.")
     public boolean isSourceCodeWithinLimit() {
         return sourceCode == null || sourceCode.getBytes(StandardCharsets.UTF_8).length <= MAX_SOURCE_BYTES;
     }
 
-    @AssertTrue(message = "표준 입력은 32KiB 이하여야 합니다.")
+    @AssertTrue(message = "표준 입력은 256KiB 이하여야 합니다.")
     public boolean isStandardInputWithinLimit() {
         return standardInput == null || standardInput.getBytes(StandardCharsets.UTF_8).length <= MAX_INPUT_BYTES;
     }

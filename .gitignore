@@ -37,7 +37,6 @@ out/
 .vscode/
 
 ### Environment and local configuration ###
-.env
 src/main/resources/application-local.yml
 .secrets/
 src/test/resources/application-test.yml

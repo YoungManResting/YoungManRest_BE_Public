@@ -34,8 +34,8 @@ public class OpenAiRealtimeTranscriptionService {
 
     public OpenAiRealtimeTranscriptionService(
             RestClient.Builder restClientBuilder,
-            @Value("${app.openai.base-url}") String baseUrl,
-            @Value("${app.openai.api-key}") String apiKey) {
+            @Value("${spring.ai.openai.base-url}") String baseUrl,
+            @Value("${spring.ai.openai.api-key}") String apiKey) {
         this.restClient = restClientBuilder
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)

@@ -1,5 +1,7 @@
 package com.rest.server.domain.auth.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,4 +16,6 @@ public interface OAuthAccountRepository extends JpaRepository<OAuthAccount, Long
             String providerSubject);
 
     Optional<OAuthAccount> findByUserId(Long userId);
+
+    List<OAuthAccount> findByUserIdIn(Collection<Long> userIds);
 }

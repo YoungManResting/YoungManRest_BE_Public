@@ -38,10 +38,21 @@ public class CommunityPostService {
     private final CommunityImageService communityImageService;
 
     @Transactional(readOnly = true)
-    public CommunityPostListResponse getPosts(String boardSlug) {
-        List<CommunityPost> posts = boardSlug == null || boardSlug.isBlank()
-                ? communityPostRepository.findTop20ByDeletedAtIsNullOrderByCreatedAtDesc()
-                : communityPostRepository.findTop20ByBoardSlugAndDeletedAtIsNullOrderByCreatedAtDesc(boardSlug);
+    public CommunityPostListResponse getPosts(String boardSlug, String query) {
+        String normalizedQuery = query == null ? "" : query.trim();
+        List<CommunityPost> posts;
+        if (!normalizedQuery.isEmpty()) {
+            String searchTitle = normalizedQuery.substring(0, Math.min(normalizedQuery.length(), 100));
+            posts = boardSlug == null || boardSlug.isBlank()
+                    ? communityPostRepository.findTop20ByTitleContainingIgnoreCaseAndDeletedAtIsNullOrderByCreatedAtDesc(searchTitle)
+                    : communityPostRepository.findTop20ByBoardSlugAndTitleContainingIgnoreCaseAndDeletedAtIsNullOrderByCreatedAtDesc(
+                            boardSlug,
+                            searchTitle);
+        } else {
+            posts = boardSlug == null || boardSlug.isBlank()
+                    ? communityPostRepository.findTop20ByDeletedAtIsNullOrderByCreatedAtDesc()
+                    : communityPostRepository.findTop20ByBoardSlugAndDeletedAtIsNullOrderByCreatedAtDesc(boardSlug);
+        }
         return postsResponse(posts);
     }
 

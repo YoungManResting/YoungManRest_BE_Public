@@ -17,6 +17,14 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
     List<CommunityPost> findTop20ByBoardSlugAndDeletedAtIsNullOrderByCreatedAtDesc(String boardSlug);
 
     @EntityGraph(attributePaths = { "board", "author" })
+    List<CommunityPost> findTop20ByTitleContainingIgnoreCaseAndDeletedAtIsNullOrderByCreatedAtDesc(String title);
+
+    @EntityGraph(attributePaths = { "board", "author" })
+    List<CommunityPost> findTop20ByBoardSlugAndTitleContainingIgnoreCaseAndDeletedAtIsNullOrderByCreatedAtDesc(
+            String boardSlug,
+            String title);
+
+    @EntityGraph(attributePaths = { "board", "author" })
     List<CommunityPost> findTop3ByDeletedAtIsNullOrderByViewCountDescCreatedAtDesc();
 
     @EntityGraph(attributePaths = { "board", "author" })

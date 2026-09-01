@@ -50,8 +50,10 @@ public class CommunityBoardController {
     }
 
     @GetMapping("/api/community/posts")
-    public CommunityPostListResponse getPosts(@RequestParam(required = false) String boardSlug) {
-        return communityPostService.getPosts(boardSlug);
+    public CommunityPostListResponse getPosts(
+            @RequestParam(required = false) String boardSlug,
+            @RequestParam(required = false) String q) {
+        return communityPostService.getPosts(boardSlug, q);
     }
 
     @GetMapping("/api/community/posts/popular")

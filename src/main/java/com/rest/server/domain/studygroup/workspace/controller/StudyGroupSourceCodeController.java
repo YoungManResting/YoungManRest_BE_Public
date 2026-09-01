@@ -19,6 +19,7 @@ import com.rest.server.domain.studygroup.workspace.dto.response.CollaborationTic
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeMemoResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisListResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisResponse;
+import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisUsageResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.StudyGroupSourceCodeListResponse;
 import com.rest.server.domain.studygroup.workspace.service.StudyGroupSourceCodeService;
 import com.rest.server.domain.studygroup.workspace.service.SourceCodeAnalysisService;
@@ -107,6 +108,13 @@ public class StudyGroupSourceCodeController {
             @RequestBody @Valid SourceCodeAnalysisCreateRequest request) {
         return sourceCodeAnalysisService.analyze(
                 requireUserId(principal), studyGroupId, sourceCodeId, request.sourceCode());
+    }
+
+    @GetMapping("/api/study-groups/{studyGroupId}/source-code-analysis-usage")
+    public SourceCodeAnalysisUsageResponse getSourceCodeAnalysisUsage(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long studyGroupId) {
+        return sourceCodeAnalysisService.getUsage(requireUserId(principal), studyGroupId);
     }
 
     private Long requireUserId(ApplicationUserPrincipal principal) {

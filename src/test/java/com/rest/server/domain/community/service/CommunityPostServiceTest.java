@@ -15,6 +15,7 @@ import com.rest.server.domain.community.entity.CommunityBoard;
 import com.rest.server.domain.community.entity.CommunityPost;
 import com.rest.server.domain.community.repository.CommunityAttachmentRepository;
 import com.rest.server.domain.community.repository.CommunityBoardRepository;
+import com.rest.server.domain.community.repository.CommunityCommentRepository;
 import com.rest.server.domain.community.repository.CommunityPostRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
@@ -24,6 +25,7 @@ class CommunityPostServiceTest {
     @Test
     void createsPostForActiveBoardAndAuthenticatedAuthor() throws Exception {
         CommunityBoardRepository boardRepository = mock(CommunityBoardRepository.class);
+        CommunityCommentRepository commentRepository = mock(CommunityCommentRepository.class);
         CommunityPostRepository postRepository = mock(CommunityPostRepository.class);
         CommunityAttachmentRepository attachmentRepository = mock(CommunityAttachmentRepository.class);
         UserRepository userRepository = mock(UserRepository.class);
@@ -40,6 +42,7 @@ class CommunityPostServiceTest {
 
         CommunityPostService service = new CommunityPostService(
                 boardRepository,
+                commentRepository,
                 postRepository,
                 attachmentRepository,
                 userRepository,
@@ -58,6 +61,7 @@ class CommunityPostServiceTest {
     @Test
     void getsPostForDetailPage() {
         CommunityBoardRepository boardRepository = mock(CommunityBoardRepository.class);
+        CommunityCommentRepository commentRepository = mock(CommunityCommentRepository.class);
         CommunityPostRepository postRepository = mock(CommunityPostRepository.class);
         CommunityAttachmentRepository attachmentRepository = mock(CommunityAttachmentRepository.class);
         UserRepository userRepository = mock(UserRepository.class);
@@ -76,6 +80,7 @@ class CommunityPostServiceTest {
 
         CommunityPostService service = new CommunityPostService(
                 boardRepository,
+                commentRepository,
                 postRepository,
                 attachmentRepository,
                 userRepository,

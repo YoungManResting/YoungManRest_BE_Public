@@ -1,6 +1,7 @@
 package com.rest.server.domain.community.service;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -47,6 +48,7 @@ public class CommunityPostSeoClient {
                             """)
                             .param("title", title)
                             .param("body", plainText(content)))
+                    .options(OpenAiChatOptions.builder().model("gpt-5.6-luna").build())
                     .call()
                     .content();
             return parse(response);

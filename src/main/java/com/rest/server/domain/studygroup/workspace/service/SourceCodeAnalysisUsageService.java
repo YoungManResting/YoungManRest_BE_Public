@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
+import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisUsageResponse;
 import com.rest.server.global.exception.RestApiException;
 
 import lombok.RequiredArgsConstructor;
@@ -20,10 +21,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SourceCodeAnalysisUsageService {
 
-    private static final int DAILY_LIMIT = 10;
+    private static final int DAILY_LIMIT = 30;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final JdbcTemplate jdbcTemplate;
+
+    @Transactional(readOnly = true)
+    public SourceCodeAnalysisUsageResponse getUsage(Long userId) {
+        int used = usageCount(userId, LocalDate.now(SEOUL));
+        return new SourceCodeAnalysisUsageResponse(Math.max(0, DAILY_LIMIT - used), DAILY_LIMIT);
+    }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public long reserve(Long userId, Long sourceCodeId) {
@@ -32,12 +39,7 @@ public class SourceCodeAnalysisUsageService {
                 "select pg_advisory_xact_lock(?)",
                 statement -> statement.setLong(1, userId),
                 resultSet -> null);
-        Integer count = jdbcTemplate.queryForObject(
-                "select count(*) from source_code_analysis_usage where user_id = ? and usage_date = ?",
-                Integer.class,
-                userId,
-                usageDate);
-        if (count != null && count >= DAILY_LIMIT) {
+        if (usageCount(userId, usageDate) >= DAILY_LIMIT) {
             throw new RestApiException(StudyGroupErrorCode.SOURCE_CODE_ANALYSIS_DAILY_LIMIT);
         }
 
@@ -74,5 +76,14 @@ public class SourceCodeAnalysisUsageService {
                 set completed_at = current_timestamp
                 where source_code_analysis_usage_id = ?
                 """, usageId);
+    }
+
+    private int usageCount(Long userId, LocalDate usageDate) {
+        Integer count = jdbcTemplate.queryForObject(
+                "select count(*) from source_code_analysis_usage where user_id = ? and usage_date = ?",
+                Integer.class,
+                userId,
+                usageDate);
+        return count == null ? 0 : count;
     }
 }

@@ -36,7 +36,10 @@ public class TomshardwareTranslationClient {
         String response = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .user(articleInput(article))
-                .options(OpenAiChatOptions.builder().reasoningEffort("low").build())
+                .options(OpenAiChatOptions.builder()
+                        .model("gpt-5.6-luna")
+                        .reasoningEffort("low")
+                        .build())
                 .call()
                 .content();
         return parse(response, article.paragraphs().size());

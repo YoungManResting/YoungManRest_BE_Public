@@ -1,6 +1,7 @@
 package com.rest.server.domain.community.dto.response;
 
 import java.time.Instant;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.rest.server.domain.community.entity.CommunityPost;
@@ -18,7 +19,7 @@ public record CommunityPostDetailResponse(
         String thumbnailUrl,
         long viewCount,
         Instant createdAt,
-        JsonNode primaryKeywords,
+        List<String> primaryKeywords,
         String metaDescription,
         JsonNode faqs,
         String aiSummary) {
@@ -38,7 +39,7 @@ public record CommunityPostDetailResponse(
                 summary.thumbnailUrl(),
                 summary.viewCount(),
                 summary.createdAt(),
-                post.getPrimaryKeywords(),
+                summary.primaryKeywords(),
                 post.getMetaDescription(),
                 post.getFaqs(),
                 post.getAiSummary());

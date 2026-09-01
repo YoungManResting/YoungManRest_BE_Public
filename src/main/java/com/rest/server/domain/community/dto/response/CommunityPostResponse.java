@@ -1,6 +1,8 @@
 package com.rest.server.domain.community.dto.response;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.rest.server.domain.community.entity.CommunityPost;
@@ -11,6 +13,7 @@ public record CommunityPostResponse(
         String boardName,
         String title,
         String seoSlug,
+        List<String> primaryKeywords,
         String sourceUrl,
         String authorNickname,
         boolean anonymous,
@@ -26,6 +29,7 @@ public record CommunityPostResponse(
                 post.getBoard().getName(),
                 post.getTitle(),
                 post.getSeoSlug(),
+                keywords(post.getPrimaryKeywords()),
                 post.getSourceUrl(),
                 post.getAuthor().getNickname(),
                 post.isAnonymous(),
@@ -33,6 +37,20 @@ public record CommunityPostResponse(
                 post.getViewCount(),
                 commentCount,
                 post.getCreatedAt());
+    }
+
+    private static List<String> keywords(JsonNode node) {
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+
+        List<String> keywords = new ArrayList<>();
+        for (JsonNode keyword : node) {
+            if (keyword.isTextual() && !keyword.asText().isBlank()) {
+                keywords.add(keyword.asText());
+            }
+        }
+        return keywords;
     }
 
     private static String findFirstImageUrl(JsonNode node) {

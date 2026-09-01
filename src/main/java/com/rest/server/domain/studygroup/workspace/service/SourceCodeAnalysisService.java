@@ -3,13 +3,11 @@ package com.rest.server.domain.studygroup.workspace.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisListResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisUsageResponse;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCode;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCodeAnalysisRepository;
-import com.rest.server.global.exception.RestApiException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +26,7 @@ public class SourceCodeAnalysisService {
             Long studyGroupId,
             Long sourceCodeId,
             String sourceContent) {
-        StudyGroupSourceCode sourceCode = requireOwnedSourceCode(userId, studyGroupId, sourceCodeId);
+        StudyGroupSourceCode sourceCode = requireSourceCode(userId, studyGroupId, sourceCodeId);
         long usageId = usageService.reserve(userId, sourceCodeId);
         try {
             SourceCodeAnalysisAiClient.Analysis analysis = aiClient.analyze(sourceCode.getLanguage(), sourceContent);
@@ -58,12 +56,8 @@ public class SourceCodeAnalysisService {
     }
 
     @Transactional(readOnly = true)
-    protected StudyGroupSourceCode requireOwnedSourceCode(Long userId, Long studyGroupId, Long sourceCodeId) {
+    protected StudyGroupSourceCode requireSourceCode(Long userId, Long studyGroupId, Long sourceCodeId) {
         workspaceAccessService.assertActiveMember(userId, studyGroupId);
-        StudyGroupSourceCode sourceCode = workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
-        if (!sourceCode.getOwner().getId().equals(userId)) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
-        return sourceCode;
+        return workspaceAccessService.getSourceCode(studyGroupId, sourceCodeId);
     }
 }

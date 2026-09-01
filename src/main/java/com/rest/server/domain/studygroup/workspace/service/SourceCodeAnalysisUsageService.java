@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SourceCodeAnalysisUsageService {
 
-    private static final int DAILY_LIMIT = 10;
+    private static final int DAILY_LIMIT = 30;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final JdbcTemplate jdbcTemplate;

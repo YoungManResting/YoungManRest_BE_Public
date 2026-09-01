@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisListResponse;
 import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisResponse;
+import com.rest.server.domain.studygroup.workspace.dto.response.SourceCodeAnalysisUsageResponse;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCode;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCodeAnalysisRepository;
 import com.rest.server.global.exception.RestApiException;
@@ -37,6 +38,12 @@ public class SourceCodeAnalysisService {
             usageService.fail(usageId);
             throw exception;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public SourceCodeAnalysisUsageResponse getUsage(Long userId, Long studyGroupId) {
+        workspaceAccessService.assertActiveMember(userId, studyGroupId);
+        return usageService.getUsage(userId);
     }
 
     @Transactional(readOnly = true)

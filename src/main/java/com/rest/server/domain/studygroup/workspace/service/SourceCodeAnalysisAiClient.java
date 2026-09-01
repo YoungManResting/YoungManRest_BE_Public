@@ -3,6 +3,7 @@ package com.rest.server.domain.studygroup.workspace.service;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,6 +69,7 @@ public class SourceCodeAnalysisAiClient {
                             """)
                             .param("language", language)
                             .param("sourceCode", sourceCode))
+                    .options(OpenAiChatOptions.builder().model(MODEL).build())
                     .call()
                     .chatResponse();
             if (response == null || response.getResult() == null) {

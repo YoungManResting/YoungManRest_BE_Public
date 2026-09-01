@@ -23,8 +23,8 @@ public record CommunityPostDetailResponse(
         JsonNode faqs,
         String aiSummary) {
 
-    public static CommunityPostDetailResponse from(CommunityPost post) {
-        CommunityPostResponse summary = CommunityPostResponse.from(post);
+    public static CommunityPostDetailResponse from(CommunityPost post, long commentCount) {
+        CommunityPostResponse summary = CommunityPostResponse.from(post, commentCount);
         return new CommunityPostDetailResponse(
                 summary.id(),
                 summary.boardSlug(),

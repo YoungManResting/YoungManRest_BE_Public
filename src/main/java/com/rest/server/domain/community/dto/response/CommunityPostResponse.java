@@ -16,9 +16,10 @@ public record CommunityPostResponse(
         boolean anonymous,
         String thumbnailUrl,
         long viewCount,
+        long commentCount,
         Instant createdAt) {
 
-    public static CommunityPostResponse from(CommunityPost post) {
+    public static CommunityPostResponse from(CommunityPost post, long commentCount) {
         return new CommunityPostResponse(
                 post.getId(),
                 post.getBoard().getSlug(),
@@ -30,6 +31,7 @@ public record CommunityPostResponse(
                 post.isAnonymous(),
                 findFirstImageUrl(post.getContent()),
                 post.getViewCount(),
+                commentCount,
                 post.getCreatedAt());
     }
 

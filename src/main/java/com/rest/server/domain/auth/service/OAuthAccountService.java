@@ -7,10 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.rest.server.domain.auth.entity.ExternalIdentity;
 import com.rest.server.domain.auth.entity.OAuthAccount;
-import com.rest.server.domain.auth.entity.OAuthProvider;
 import com.rest.server.domain.auth.repository.OAuthAccountRepository;
-import com.rest.server.domain.github.entity.GitHubConnection;
-import com.rest.server.domain.github.repository.GitHubConnectionRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
 
@@ -22,7 +19,6 @@ public class OAuthAccountService {
 
     private final UserRepository userRepository;
     private final OAuthAccountRepository oAuthAccountRepository;
-    private final GitHubConnectionRepository gitHubConnectionRepository;
 
     @Transactional
     public Optional<User> signIn(ExternalIdentity identity) {
@@ -35,7 +31,6 @@ public class OAuthAccountService {
     public User register(ExternalIdentity identity, String nickname) {
         User user = userRepository.save(User.create(nickname));
         oAuthAccountRepository.save(OAuthAccount.create(user, identity));
-        updateGitHubConnection(user, identity);
         user.recordLogin();
         return user;
     }
@@ -44,18 +39,6 @@ public class OAuthAccountService {
         account.updateProfile(identity);
         User user = account.getUser();
         user.recordLogin();
-        updateGitHubConnection(user, identity);
         return user;
-    }
-
-    private void updateGitHubConnection(User user, ExternalIdentity identity) {
-        if (identity.provider() != OAuthProvider.GITHUB) {
-            return;
-        }
-        GitHubConnection connection = gitHubConnectionRepository
-                .findByUserIdAndDeletedAtIsNull(user.getId())
-                .orElseGet(() -> GitHubConnection.create(user, identity));
-        connection.updateProfile(identity);
-        gitHubConnectionRepository.save(connection);
     }
 }

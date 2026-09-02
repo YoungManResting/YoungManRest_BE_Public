@@ -29,9 +29,11 @@ public record CurrentUserResponse(
             User user,
             GitHubConnection githubConnection,
             OAuthProvider oauthProvider) {
-        RepositoryResponse repository = githubConnection == null || githubConnection.getRepositoryId() == null
+        boolean githubAppConnected = githubConnection != null && githubConnection.isGithubAppConnected();
+        RepositoryResponse repository = !githubAppConnected || githubConnection.getRepositoryId() == null
                 ? null
                 : new RepositoryResponse(
+                        githubConnection.getRepositoryId(),
                         githubConnection.getGithubLogin(),
                         githubConnection.getRepositoryName(),
                         githubConnection.getRepositoryUrl(),
@@ -45,13 +47,14 @@ public record CurrentUserResponse(
                 user.isAdmin(),
                 user.isAdsEnabled(),
                 oauthProvider,
-                githubConnection == null ? null : githubConnection.getGithubLogin(),
-                githubConnection == null ? null : githubConnection.getGithubAvatarUrl(),
-                githubConnection != null && githubConnection.getRepositoryId() != null,
+                githubAppConnected ? githubConnection.getGithubLogin() : null,
+                githubAppConnected ? githubConnection.getGithubAvatarUrl() : null,
+                githubAppConnected,
                 repository);
     }
 
     public record RepositoryResponse(
+            Long id,
             String owner,
             String name,
             String url,

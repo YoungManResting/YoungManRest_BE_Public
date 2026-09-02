@@ -236,7 +236,9 @@ build/generated/sources/annotationProcessor/java/main
 소스 코드 저장소 연결과 푸시는 GitHub OAuth 토큰을 사용하지 않고 GitHub App 설치 토큰만 사용합니다.
 GitHub App에는 다음 값을 설정합니다.
 
-- Setup URL: `http://127.0.0.1:3010/api/github/installations/callback`
+- Setup URL: `${FRONTEND_URL}/api/github/installations/callback`
+  - 운영: `https://xn--os4bm5dj7a.com/api/github/installations/callback`
+  - 로컬: `http://127.0.0.1:3010/api/github/installations/callback`
 - Request user authorization (OAuth) during installation: 비활성화
 - Repository access: `Only select repositories`
 - Repository permissions: `Contents` Read and write

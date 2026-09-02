@@ -9,4 +9,6 @@ import com.rest.server.domain.github.entity.GitHubConnection;
 public interface GitHubConnectionRepository extends JpaRepository<GitHubConnection, Long> {
 
     Optional<GitHubConnection> findByUserIdAndDeletedAtIsNull(Long userId);
+
+    Optional<GitHubConnection> findByGithubInstallationIdAndDeletedAtIsNull(Long githubInstallationId);
 }

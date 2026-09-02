@@ -53,8 +53,8 @@ class OAuthAccountServiceTest extends DataJpaSupport {
     }
 
     @Test
-    void githubRegistrationCreatesProviderAccountAndGithubConnection() {
-        User user = oAuthAccountService.register(new ExternalIdentity(
+    void githubLoginRegistrationDoesNotCreateAnAppInstallationConnection() {
+        oAuthAccountService.register(new ExternalIdentity(
                 OAuthProvider.GITHUB,
                 "1234",
                 "user@example.com",
@@ -62,9 +62,6 @@ class OAuthAccountServiceTest extends DataJpaSupport {
                 "https://avatars.githubusercontent.com/u/1234"), "쉬는개발자");
 
         assertThat(oAuthAccountRepository.count()).isEqualTo(1);
-        assertThat(gitHubConnectionRepository.findByUserIdAndDeletedAtIsNull(user.getId()))
-                .get()
-                .extracting("githubUserId", "githubLogin")
-                .containsExactly(1234L, "rested-user");
+        assertThat(gitHubConnectionRepository.count()).isZero();
     }
 }

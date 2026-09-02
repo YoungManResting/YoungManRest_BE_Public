@@ -244,14 +244,14 @@ GitHub App에는 다음 값을 설정합니다.
 백엔드 실행 환경에는 다음 환경 변수를 주입합니다. PEM은 파일 경로가 아니라 파일 전체 내용입니다.
 
 ```text
-GITHUB_APP_INSTALL_URL=https://github.com/apps/<app-slug>/installations/new
-GITHUB_APP_ID=<app-id>
-GITHUB_APP_PRIVATE_KEY=<private-key-pem>
+APP_GITHUB_APP_INSTALL_URL=https://github.com/apps/<app-slug>/installations/new
+APP_GITHUB_APP_ID=<app-id>
+APP_GITHUB_APP_PRIVATE_KEY=<private-key-pem>
 ```
 
-설치 화면에서 연결할 저장소를 정확히 하나 선택합니다. 설치 완료 후 백엔드는 설치 ID와
-선택한 저장소의 ID·이름·기본 브랜치를 저장하고, 이후 해당 저장소로 제한한 설치 토큰으로
-소스 코드를 push합니다.
+설치 화면에서 접근을 허용할 저장소를 하나 이상 선택합니다. 설치 완료 후 백엔드는 설치 ID를
+저장하며, 소스 코드를 push할 때 승인된 저장소 목록 중 하나를 선택해 제한된 설치 토큰으로
+push합니다.
 
 ## 운영 배포
 

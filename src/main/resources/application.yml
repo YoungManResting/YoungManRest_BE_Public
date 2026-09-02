@@ -87,9 +87,9 @@ app:
     redirect-uris: rested://auth/callback,rested-dev://auth/callback
   github:
     api-base-url: https://api.github.com
-    install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}
-    app-id: ${GITHUB_APP_ID:}
-    private-key: ${GITHUB_APP_PRIVATE_KEY:}
+    install-url: ${APP_GITHUB_APP_INSTALL_URL:${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}}
+    app-id: ${APP_GITHUB_APP_ID:${GITHUB_APP_ID:}}
+    private-key: ${APP_GITHUB_APP_PRIVATE_KEY:${GITHUB_APP_PRIVATE_KEY:}}
   apple:
     team-id: ${APPLE_TEAM_ID:}
     key-id: ${APPLE_KEY_ID:}

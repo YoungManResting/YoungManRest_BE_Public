@@ -3,6 +3,15 @@ spring:
     import: optional:file:.env[.properties]
   application:
     name: youngman-rest-be
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
   profiles:
     default: local
   flyway:
@@ -88,6 +97,8 @@ app:
   github:
     api-base-url: https://api.github.com
     install-url: ${GITHUB_APP_INSTALL_URL:https://github.com/apps/youngmanresting/installations/new}
+    app-id: ${GITHUB_APP_ID:}
+    private-key: ${GITHUB_APP_PRIVATE_KEY:}
   apple:
     team-id: ${APPLE_TEAM_ID:}
     key-id: ${APPLE_KEY_ID:}

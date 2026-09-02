@@ -1,81 +1,25 @@
-# Copy this file to application-local.yml and adjust values for your machine.
-# application-local.yml is ignored by Git, so real local secrets belong here.
+# Copy this file to application-local.yml only when local overrides are needed.
+#
+# application.yml contains the common application behavior and imports .env.
+# Do not repeat OAuth, GitHub App, datasource, or Redis values here because
+# profile-specific values override application.yml.
+
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/youngmanrest
-    username: postgres
-    password: postgres
-  data:
-    redis:
-      host: localhost
-      port: 6379
   jpa:
     hibernate:
       ddl-auto: validate
-  security:
-    oauth2:
-      client:
-        registration:
-          # Start login at http://127.0.0.1:3010/oauth2/authorization/{registrationId}.
-          # Callbacks must land on the frontend origin (it proxies /api/* to this API),
-          # otherwise the SESSION cookie is missing and login fails with
-          # authorization_request_not_found.
-          google:
-            client-id: local-google-client-id
-            client-secret: local-google-client-secret
-            redirect-uri: http://127.0.0.1:3010/api/auth/oauth2/callback/google
-          github:
-            client-id: local-github-client-id
-            client-secret: local-github-client-secret
-            redirect-uri: http://127.0.0.1:3010/api/auth/oauth2/callback/github
-          apple:
-            client-id: com.example.local.service
-            # Apple posts the callback cross-site, so it requires an HTTPS origin
-            # (for example an ngrok/dev domain) plus the session cookie settings below.
-            redirect-uri: https://dev.example.com/api/auth/oauth2/callback/apple
-
-server:
-  servlet:
-    session:
-      cookie:
-        same-site: Lax
-        secure: false
 
 app:
-  frontend-url: http://127.0.0.1:3010
   asset:
     s3-bucket: youngmanrested-dev
     cdn-base-url: https://dev.cdn.xn--os4bm5dj7a.com
-  github:
-    install-url: https://github.com/apps/youngmanresting-dev/installations/new
-  # Apple client secrets are signed per request from these values.
-  # private-key-base64 is the Base64-encoded .p8 key; leave blank to skip Apple login locally.
-  apple:
-    team-id: ""
-    key-id: ""
-    private-key-base64: ""
-  judge:
-    base-url: http://127.0.0.1:8090
-    token: local-judge-token
-  collaboration:
-    websocket-url: ws://127.0.0.1:1234
-    token-secret: local-collaboration-token-secret
-    internal-secret: local-collaboration-internal-secret
-  upstage:
-    base-url: https://api.upstage.ai/v1
-    api-key: local-upstage-api-key
   tomshardware:
     enabled: false
-    publisher-user-id: 4
 
-# Every value above can be supplied as an environment variable instead:
+# Expected .env keys include:
+# SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD
+# SPRING_DATA_REDIS_HOST, SPRING_DATA_REDIS_PORT, SPRING_DATA_REDIS_PASSWORD
 # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
-# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI, GITHUB_APP_INSTALL_URL
-# APPLE_CLIENT_ID, APPLE_REDIRECT_URI, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY_BASE64
+# GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GITHUB_REDIRECT_URI
+# GITHUB_APP_INSTALL_URL, GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY
 # FRONTEND_URL, SESSION_COOKIE_SAME_SITE, SESSION_COOKIE_SECURE
-# AWS_S3_BUCKET, CDN_BASE_URL
-# JUDGE_BASE_URL, JUDGE_INTERNAL_TOKEN
-# UPSTAGE_API_KEY
-# TOMSHARDWARE_ENABLED, TOMSHARDWARE_CRON, TOMSHARDWARE_PUBLISHER_USER_ID
-# Testing the Apple form_post callback locally needs
-# SESSION_COOKIE_SECURE=true and SESSION_COOKIE_SAME_SITE=None over HTTPS.

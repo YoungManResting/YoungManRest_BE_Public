@@ -1,6 +1,5 @@
 package com.rest.server.domain.github.entity;
 
-import com.rest.server.domain.auth.entity.ExternalIdentity;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.global.entity.BaseEntity;
 
@@ -47,6 +46,9 @@ public class GitHubConnection extends BaseEntity {
     @Column(name = "github_installation_id")
     private Long githubInstallationId;
 
+    @Column(name = "github_app_connected", nullable = false)
+    private boolean githubAppConnected;
+
     @Column(name = "repository_id")
     private Long repositoryId;
 
@@ -62,32 +64,55 @@ public class GitHubConnection extends BaseEntity {
     @Column(name = "repository_default_branch", length = 255)
     private String repositoryDefaultBranch;
 
-    public static GitHubConnection create(User user, ExternalIdentity identity) {
+    public static GitHubConnection create(
+            User user,
+            Long githubUserId,
+            String githubLogin,
+            String githubAvatarUrl,
+            Long installationId) {
         GitHubConnection connection = new GitHubConnection();
         connection.user = user;
-        connection.githubUserId = Long.valueOf(identity.subject());
-        connection.updateProfile(identity);
+        connection.connectInstallation(githubUserId, githubLogin, githubAvatarUrl, installationId);
         return connection;
     }
 
-    public void updateProfile(ExternalIdentity identity) {
-        this.githubLogin = identity.displayName();
-        this.githubAvatarUrl = identity.avatarUrl();
-        this.githubEmail = identity.email();
+    public void connectInstallation(
+            Long githubUserId,
+            String githubLogin,
+            String githubAvatarUrl,
+            Long installationId) {
+        this.githubUserId = githubUserId;
+        this.githubLogin = githubLogin;
+        this.githubAvatarUrl = githubAvatarUrl;
+        this.githubInstallationId = installationId;
+        this.githubAppConnected = true;
+        clearRepository();
     }
 
-    public void completeOnboarding(
-            Long installationId,
+    public void connectRepository(
             Long repositoryId,
             String repositoryName,
             String repositoryUrl,
             String repositoryVisibility,
             String repositoryDefaultBranch) {
-        this.githubInstallationId = installationId;
         this.repositoryId = repositoryId;
         this.repositoryName = repositoryName;
         this.repositoryUrl = repositoryUrl;
         this.repositoryVisibility = repositoryVisibility;
         this.repositoryDefaultBranch = repositoryDefaultBranch;
+    }
+
+    public void disconnect() {
+        this.githubInstallationId = null;
+        this.githubAppConnected = false;
+        clearRepository();
+    }
+
+    private void clearRepository() {
+        this.repositoryId = null;
+        this.repositoryName = null;
+        this.repositoryUrl = null;
+        this.repositoryVisibility = null;
+        this.repositoryDefaultBranch = null;
     }
 }

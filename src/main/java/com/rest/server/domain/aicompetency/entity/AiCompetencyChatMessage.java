@@ -1,6 +1,7 @@
 package com.rest.server.domain.aicompetency.entity;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -35,8 +36,8 @@ public class AiCompetencyChatMessage {
         event.avatarNumber = actor.getAvatarNumber();
         event.clientMessageId = clientMessageId;
         event.content = content;
-        event.createdAt = Instant.now();
+        // PostgreSQL stores microseconds; retries must return the exact same timestamp.
+        event.createdAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         return event;
     }
 }
-

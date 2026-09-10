@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.user.entity.User;
 
@@ -40,9 +39,7 @@ class StudyGroupMemberTest {
                 user,
                 studyGroup,
                 StudyGroupRole.MEMBER,
-                StudyGroupMemberStatus.ACTIVE,
                 "members/member",
-                null,
                 null);
     }
 }

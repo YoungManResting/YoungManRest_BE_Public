@@ -49,6 +49,9 @@ public class User extends BaseEntity {
     @Column(name = "last_active_at")
     private Instant lastActiveAt;
 
+    @Column(name = "last_nickname_changed_at")
+    private Instant lastNicknameChangedAt;
+
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "user")
     private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();
@@ -63,6 +66,11 @@ public class User extends BaseEntity {
 
     public void recordLogin() {
         this.lastLoginAt = Instant.now();
+    }
+
+    public void changeNickname(String nickname, Instant changedAt) {
+        this.nickname = nickname;
+        this.lastNicknameChangedAt = changedAt;
     }
 
     public List<StudyGroupMember> getStudyGroupMembers() {

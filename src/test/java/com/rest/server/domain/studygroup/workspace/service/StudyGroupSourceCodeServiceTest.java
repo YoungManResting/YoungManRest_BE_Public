@@ -26,7 +26,6 @@ import com.rest.server.domain.studygroup.workspace.repository.StudyGroupSourceCo
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupWorkspaceFolder;
 import com.rest.server.domain.studygroup.workspace.repository.StudyGroupWorkspaceFolderRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.user.entity.User;
@@ -137,8 +136,8 @@ class StudyGroupSourceCodeServiceTest {
         StudyGroupSourceCode existing = mock(StudyGroupSourceCode.class);
         when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
                 .thenReturn(Optional.of(rootFolder));
-        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
-                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of(member));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndDeletedAtIsNullOrderByJoinedAtAsc(10L))
+                .thenReturn(List.of(member));
         when(member.getUser()).thenReturn(user);
         when(user.getId()).thenReturn(1L);
         when(existing.getOwner()).thenReturn(user);
@@ -164,8 +163,8 @@ class StudyGroupSourceCodeServiceTest {
         when(sourceCode.getProblemKey()).thenReturn("problem:1");
         when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
                 .thenReturn(Optional.of(rootFolder));
-        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
-                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of());
+        when(studyGroupMemberRepository.findByStudyGroupIdAndDeletedAtIsNullOrderByJoinedAtAsc(10L))
+                .thenReturn(List.of());
         when(sourceCodeRepository.findAllByStudyGroupIdIncludingDeleted(10L)).thenReturn(List.of(sourceCode));
         when(sourceCodeMemoRepository.findBySourceCodeIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(memo));
         when(sourceCodeCommentRepository.findBySourceCodeId(20L)).thenReturn(List.of(comment));
@@ -192,8 +191,8 @@ class StudyGroupSourceCodeServiceTest {
         when(sourceCode.isDeleted()).thenReturn(true);
         when(folderRepository.findFirstByStudyGroupIdAndParentIsNullAndDeletedAtIsNullOrderById(10L))
                 .thenReturn(Optional.of(rootFolder));
-        when(studyGroupMemberRepository.findByStudyGroupIdAndStatusAndDeletedAtIsNullOrderByJoinedAtAsc(
-                10L, StudyGroupMemberStatus.ACTIVE)).thenReturn(List.of(member));
+        when(studyGroupMemberRepository.findByStudyGroupIdAndDeletedAtIsNullOrderByJoinedAtAsc(10L))
+                .thenReturn(List.of(member));
         when(member.getUser()).thenReturn(owner);
         when(sourceCodeRepository.findAllByStudyGroupIdIncludingDeleted(10L)).thenReturn(List.of(sourceCode));
         when(sourceCodeMemoRepository.findBySourceCodeId(20L)).thenReturn(Optional.of(memo));

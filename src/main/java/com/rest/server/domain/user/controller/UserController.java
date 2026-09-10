@@ -6,6 +6,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.auth.service.OAuthAccountService;
 import com.rest.server.domain.github.exception.GithubErrorCode;
+import com.rest.server.domain.user.dto.request.NicknameChangeRequest;
 import com.rest.server.domain.user.dto.request.RegistrationRequest;
 import com.rest.server.domain.user.dto.response.CurrentUserResponse;
 import com.rest.server.domain.user.dto.response.OnboardingStartResponse;
@@ -71,6 +73,14 @@ public class UserController {
         ApplicationUserPrincipal registeredPrincipal = requireRegisteredPrincipal(principal);
         User user = currentUserService.getRequiredUser(registeredPrincipal.userId());
         return onboardingService.start(user, servletRequest.getSession(true));
+    }
+
+    @PatchMapping("/api/users/nickname")
+    public CurrentUserResponse changeNickname(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @RequestBody @Valid NicknameChangeRequest request) {
+        ApplicationUserPrincipal registeredPrincipal = requireRegisteredPrincipal(principal);
+        return currentUserService.changeNickname(registeredPrincipal.userId(), request.nickname());
     }
 
     private ApplicationUserPrincipal requirePrincipal(ApplicationUserPrincipal principal) {

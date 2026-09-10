@@ -17,6 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByNicknameAndDeletedAtIsNull(String nickname);
 
+    boolean existsByNicknameIgnoreCaseAndDeletedAtIsNull(String nickname);
+
+    boolean existsByNicknameIgnoreCaseAndDeletedAtIsNullAndIdNot(String nickname, Long userId);
+
     List<User> findByDeletedAtIsNullOrderByIdDesc();
 
     long countByDeletedAtIsNull();

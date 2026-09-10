@@ -9,7 +9,9 @@ import com.rest.server.domain.auth.entity.ExternalIdentity;
 import com.rest.server.domain.auth.entity.OAuthAccount;
 import com.rest.server.domain.auth.repository.OAuthAccountRepository;
 import com.rest.server.domain.user.entity.User;
+import com.rest.server.domain.user.exception.UserErrorCode;
 import com.rest.server.domain.user.repository.UserRepository;
+import com.rest.server.global.exception.RestApiException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +31,9 @@ public class OAuthAccountService {
 
     @Transactional
     public User register(ExternalIdentity identity, String nickname) {
+        if (userRepository.existsByNicknameIgnoreCaseAndDeletedAtIsNull(nickname)) {
+            throw new RestApiException(UserErrorCode.DUPLICATE_NICKNAME);
+        }
         User user = userRepository.save(User.create(nickname));
         oAuthAccountRepository.save(OAuthAccount.create(user, identity));
         user.recordLogin();

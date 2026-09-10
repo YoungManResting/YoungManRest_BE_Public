@@ -3,7 +3,6 @@ package com.rest.server.domain.studygroup.workspace.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.domain.studygroup.workspace.entity.StudyGroupSourceCode;
@@ -21,12 +20,9 @@ public class StudyGroupWorkspaceAccessService {
 
     @Transactional(readOnly = true)
     public void assertActiveMember(Long userId, Long studyGroupId) {
-        var member = studyGroupMemberRepository
+        studyGroupMemberRepository
                 .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.FORBIDDEN));
-        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
-            throw new RestApiException(StudyGroupErrorCode.FORBIDDEN);
-        }
     }
 
     @Transactional(readOnly = true)

@@ -19,7 +19,6 @@ import com.rest.server.domain.codeexecution.entity.CodeExecutionLanguage;
 import com.rest.server.domain.codeexecution.exception.CodeExecutionErrorCode;
 import com.rest.server.domain.codeexecution.repository.CodeExecutionRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.global.exception.RestApiException;
 
@@ -39,7 +38,6 @@ class CodeExecutionPersistenceServiceTest {
     @Test
     void activeMemberCanCreateRunningExecutionLog() {
         StudyGroupMember member = mock(StudyGroupMember.class);
-        when(member.getStatus()).thenReturn(StudyGroupMemberStatus.ACTIVE);
         when(memberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 20L))
                 .thenReturn(Optional.of(member));
         when(codeExecutionRepository.save(any(CodeExecution.class)))
@@ -60,11 +58,9 @@ class CodeExecutionPersistenceServiceTest {
     }
 
     @Test
-    void inactiveMemberCannotCreateExecutionLog() {
-        StudyGroupMember member = mock(StudyGroupMember.class);
-        when(member.getStatus()).thenReturn(StudyGroupMemberStatus.PENDING);
+    void nonMemberCannotCreateExecutionLog() {
         when(memberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 20L))
-                .thenReturn(Optional.of(member));
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.start(
                 20L,

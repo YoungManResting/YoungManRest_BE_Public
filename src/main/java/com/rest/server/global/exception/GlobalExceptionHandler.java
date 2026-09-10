@@ -27,6 +27,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(RestApiException.class)
     public ResponseEntity<ErrorResponse> handleRestApiException(RestApiException exception) {
+        if (exception instanceof com.rest.server.domain.aicompetency.exception.AiChatRateLimitException limited) {
+            var code = limited.getErrorCode();
+            return ResponseEntity.status(code.getHttpStatus())
+                    .header(HttpHeaders.RETRY_AFTER, Long.toString(limited.getRetryAfterSeconds()))
+                    .body(new ErrorResponse(code.name(), code.getMessage()));
+        }
         return createResponse(exception.getErrorCode());
     }
 

@@ -51,6 +51,7 @@ class AiCommunityServiceTest extends ApiSupport {
             assertThat(results.get(0).get()).isEqualTo(results.get(1).get());
         }
         var saved = community.sendMessage(actor, request);
+        assertThat(saved.createdAt().getNano() % 1000).isZero();
         assertThat(saved.content()).isEqualTo("안녕하세요");
         assertThatThrownBy(() -> community.sendMessage(actor, new ChatMessageRequest(UUID.randomUUID(), "다음")))
                 .isInstanceOf(AiChatRateLimitException.class);
@@ -66,6 +67,7 @@ class AiCommunityServiceTest extends ApiSupport {
             for (String mode : List.of("practice", "real")) {
                 var request = new ClearEventRequest(UUID.randomUUID(), mode);
                 var event = community.clearGame(actor, game, request);
+                assertThat(event.completedAt().getNano() % 1000).isZero();
                 assertThat(community.clearGame(actor, game, request)).isEqualTo(event);
                 assertThat(event.gameSlug()).isEqualTo(game);
                 assertThat(event.mode()).isEqualTo(mode);

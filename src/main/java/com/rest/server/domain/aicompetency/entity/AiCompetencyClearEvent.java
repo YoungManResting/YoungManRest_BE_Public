@@ -1,6 +1,7 @@
 package com.rest.server.domain.aicompetency.entity;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -41,8 +42,8 @@ public class AiCompetencyClearEvent {
         event.gameSlug = gameSlug;
         event.gameTitle = gameTitle;
         event.mode = mode;
-        event.completedAt = Instant.now();
+        // Keep the initial response identical to a subsequent database read.
+        event.completedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
         return event;
     }
 }
-

@@ -111,9 +111,6 @@ app:
     cron: ${TOMSHARDWARE_CRON:0 0 5 * * *}
     max-articles: 10
     publisher-user-id: ${TOMSHARDWARE_PUBLISHER_USER_ID:4}
-  live:
-    chime-region: ${AWS_REGION:ap-northeast-2}
-
 management:
   server:
     port: ${MANAGEMENT_SERVER_PORT:9091}

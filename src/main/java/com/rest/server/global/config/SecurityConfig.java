@@ -66,8 +66,6 @@ public class SecurityConfig {
                                 "/api/auth/oauth2/callback/**",
                                 "/api/community/boards",
                                 "/api/forms/**",
-                                "/api/live-sessions/**",
-                                "/api/public/portfolios/*",
                                 "/livez",
                                 "/actuator/health/liveness",
                                 "/actuator/prometheus",

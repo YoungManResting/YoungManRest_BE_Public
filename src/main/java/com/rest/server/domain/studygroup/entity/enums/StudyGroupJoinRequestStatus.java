@@ -1,8 +1,8 @@
 package com.rest.server.domain.studygroup.entity.enums;
 
-public enum StudyGroupMemberStatus {
+public enum StudyGroupJoinRequestStatus {
     PENDING,
-    ACTIVE,
+    APPROVED,
     REJECTED,
-    EXPIRED
+    CANCELED
 }

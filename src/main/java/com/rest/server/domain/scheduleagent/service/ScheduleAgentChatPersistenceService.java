@@ -13,7 +13,6 @@ import com.rest.server.domain.scheduleagent.entity.ScheduleAgentChatRole;
 import com.rest.server.domain.scheduleagent.exception.ScheduleAgentErrorCode;
 import com.rest.server.domain.scheduleagent.repository.ScheduleAgentChatMessageRepository;
 import com.rest.server.domain.studygroup.entity.StudyGroupMember;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.global.exception.RestApiException;
 
@@ -28,7 +27,7 @@ public class ScheduleAgentChatPersistenceService {
 
     @Transactional
     public List<StoredMessage> startTurn(UUID sessionId, Long studyGroupId, Long userId, String content) {
-        StudyGroupMember member = requireActiveMember(studyGroupId, userId);
+        StudyGroupMember member = requireMember(studyGroupId, userId);
         List<ScheduleAgentChatMessage> recent = new ArrayList<>(
                 messageRepository.findTop20BySessionIdAndStudyGroupIdAndUserIdOrderByIdDesc(
                         sessionId,
@@ -48,7 +47,7 @@ public class ScheduleAgentChatPersistenceService {
 
     @Transactional
     public void saveAssistant(UUID sessionId, Long studyGroupId, Long userId, String content) {
-        StudyGroupMember member = requireActiveMember(studyGroupId, userId);
+        StudyGroupMember member = requireMember(studyGroupId, userId);
         messageRepository.save(ScheduleAgentChatMessage.create(
                 sessionId,
                 member.getStudyGroup(),
@@ -57,14 +56,10 @@ public class ScheduleAgentChatPersistenceService {
                 content));
     }
 
-    private StudyGroupMember requireActiveMember(Long studyGroupId, Long userId) {
-        StudyGroupMember member = studyGroupMemberRepository
+    private StudyGroupMember requireMember(Long studyGroupId, Long userId) {
+        return studyGroupMemberRepository
                 .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
                 .orElseThrow(() -> new RestApiException(ScheduleAgentErrorCode.FORBIDDEN));
-        if (member.getStatus() != StudyGroupMemberStatus.ACTIVE) {
-            throw new RestApiException(ScheduleAgentErrorCode.FORBIDDEN);
-        }
-        return member;
     }
 
     public record StoredMessage(ScheduleAgentChatRole role, String content) {

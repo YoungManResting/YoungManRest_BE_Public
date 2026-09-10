@@ -8,7 +8,6 @@ import com.rest.server.domain.codeexecution.entity.CodeExecution;
 import com.rest.server.domain.codeexecution.exception.CodeExecutionErrorCode;
 import com.rest.server.domain.codeexecution.repository.CodeExecutionRepository;
 import com.rest.server.domain.codeexecution.service.JudgeClient.JudgeResult;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.repository.StudyGroupMemberRepository;
 import com.rest.server.global.exception.RestApiException;
 
@@ -23,11 +22,10 @@ public class CodeExecutionPersistenceService {
 
     @Transactional
     public CodeExecution start(Long userId, Long studyGroupId, CodeExecutionRequest request) {
-        boolean isActiveMember = studyGroupMemberRepository
+        boolean isMember = studyGroupMemberRepository
                 .findByStudyGroupIdAndUserIdAndDeletedAtIsNull(studyGroupId, userId)
-                .filter(member -> member.getStatus() == StudyGroupMemberStatus.ACTIVE)
                 .isPresent();
-        if (!isActiveMember) {
+        if (!isMember) {
             throw new RestApiException(CodeExecutionErrorCode.FORBIDDEN);
         }
 

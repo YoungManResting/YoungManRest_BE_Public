@@ -16,9 +16,6 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 # Run application (requires local PostgreSQL and Redis)
 ./gradlew bootRun
 
-# Run all tests (Testcontainers requires Docker)
-./gradlew test
-
 # Generate QueryDSL Q-types
 ./gradlew clean compileJava
 ```
@@ -111,7 +108,7 @@ src/test/java/com/rest/server/
 - Prefer `DataJpaSupport` for JPA tests and `ApiSupport` for service and API tests.
 - Place a test in the same subpackage as its subject, e.g. `domain/studygroup/service/StudyGroupServiceTest`. `FlywayMigrationTest` covers the whole schema and stays at `domain/`.
 - Use `TestContainerSupport` for PostgreSQL/Redis-dependent tests; never depend on a developer's local database in tests.
-- Run `./gradlew test` after code changes.
+- Run focused tests appropriate to the changed behavior. Run `./gradlew test` only when the user explicitly requests the full test suite.
 - For configuration or migration changes, also verify `./gradlew bootRun`.
 - Do not disable, weaken, or delete tests merely to make a build pass.
 

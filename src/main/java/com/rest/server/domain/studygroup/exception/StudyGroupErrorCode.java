@@ -21,7 +21,14 @@ public enum StudyGroupErrorCode implements ErrorCode {
     CANNOT_LEAVE_STUDY_GROUP(HttpStatus.BAD_REQUEST, "다른 멤버가 없어 스터디를 나갈 수 없습니다. 스터디 그룹을 삭제해 주세요."),
     INVALID_OWNER_TRANSFER(HttpStatus.BAD_REQUEST, "위임할 스터디 멤버를 선택해 주세요."),
     NOT_FOUND_INVITATION(HttpStatus.NOT_FOUND, "초대를 찾을 수 없습니다."),
-    INVALID_INVITATION(HttpStatus.BAD_REQUEST, "초대할 수 없는 유저입니다.");
+    INVALID_INVITATION(HttpStatus.BAD_REQUEST, "초대할 수 없는 유저입니다."),
+    INVITATION_REJECTED_TODAY(HttpStatus.CONFLICT, "오늘 거절한 스터디 초대는 다시 보낼 수 없습니다."),
+    NOT_FOUND_JOIN_REQUEST(HttpStatus.NOT_FOUND, "가입 요청을 찾을 수 없습니다."),
+    JOIN_REQUEST_ALREADY_PENDING(HttpStatus.CONFLICT, "이미 가입 승인을 기다리고 있습니다."),
+    PENDING_JOIN_REQUEST_EXISTS(HttpStatus.CONFLICT, "가입 요청을 보낸 사용자입니다. 가입 요청을 승인해 주세요."),
+    PENDING_INVITATION_EXISTS(HttpStatus.CONFLICT, "이 스터디에서 받은 초대가 있습니다. 초대에 응답해 주세요."),
+    ALREADY_STUDY_GROUP_MEMBER(HttpStatus.CONFLICT, "이미 가입한 스터디입니다."),
+    CANNOT_JOIN_PRIVATE_STUDY_GROUP(HttpStatus.FORBIDDEN, "비공개 스터디에는 가입을 요청할 수 없습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;

@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.Objects;
 
 import com.rest.server.global.entity.BaseEntity;
-import com.rest.server.domain.studygroup.entity.enums.StudyGroupMemberStatus;
 import com.rest.server.domain.studygroup.entity.enums.StudyGroupRole;
 import com.rest.server.domain.user.entity.User;
 import jakarta.persistence.Column;
@@ -47,15 +46,8 @@ public class StudyGroupMember extends BaseEntity {
     @Column(name = "role", nullable = false, length = 20)
     private StudyGroupRole role;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
-    private StudyGroupMemberStatus status;
-
     @Column(name = "git_root_folder", length = 200)
     private String gitRootFolder;
-
-    @Column(name = "expires_at")
-    private Instant expiresAt;
 
     @Column(name = "joined_at")
     private Instant joinedAt;
@@ -63,14 +55,10 @@ public class StudyGroupMember extends BaseEntity {
     @Builder
     private StudyGroupMember(
             StudyGroupRole role,
-            StudyGroupMemberStatus status,
             String gitRootFolder,
-            Instant expiresAt,
             Instant joinedAt) {
         this.role = Objects.requireNonNull(role);
-        this.status = Objects.requireNonNull(status);
         this.gitRootFolder = gitRootFolder;
-        this.expiresAt = expiresAt;
         this.joinedAt = joinedAt;
     }
 
@@ -78,15 +66,11 @@ public class StudyGroupMember extends BaseEntity {
             User user,
             StudyGroup studyGroup,
             StudyGroupRole role,
-            StudyGroupMemberStatus status,
             String gitRootFolder,
-            Instant expiresAt,
             Instant joinedAt) {
         StudyGroupMember studyGroupMember = StudyGroupMember.builder()
                 .role(role)
-                .status(status)
                 .gitRootFolder(gitRootFolder)
-                .expiresAt(expiresAt)
                 .joinedAt(joinedAt)
                 .build();
         studyGroupMember.associate(user, studyGroup);
@@ -104,15 +88,6 @@ public class StudyGroupMember extends BaseEntity {
         this.studyGroup = associatedStudyGroup;
         this.user.addStudyGroupMember(this);
         this.studyGroup.addStudyGroupMember(this);
-    }
-
-    public void accept() {
-        this.status = StudyGroupMemberStatus.ACTIVE;
-        this.joinedAt = Instant.now();
-    }
-
-    public void reject() {
-        this.status = StudyGroupMemberStatus.REJECTED;
     }
 
     public void becomeOwner() {

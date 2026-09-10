@@ -1,17 +1,21 @@
 package com.rest.server.domain.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import com.rest.server.domain.auth.entity.ExternalIdentity;
 import com.rest.server.domain.auth.entity.OAuthProvider;
 import com.rest.server.domain.auth.repository.OAuthAccountRepository;
 import com.rest.server.domain.github.repository.GitHubConnectionRepository;
 import com.rest.server.domain.user.entity.User;
+import com.rest.server.domain.user.exception.UserErrorCode;
 import com.rest.server.domain.user.repository.UserRepository;
+import com.rest.server.global.exception.RestApiException;
 import com.rest.server.global.support.DataJpaSupport;
 
 @Import(OAuthAccountService.class)
@@ -63,5 +67,33 @@ class OAuthAccountServiceTest extends DataJpaSupport {
 
         assertThat(oAuthAccountRepository.count()).isEqualTo(1);
         assertThat(gitHubConnectionRepository.count()).isZero();
+    }
+
+    @Test
+    void rejectsCaseInsensitiveDuplicateNicknameAtRegistration() {
+        oAuthAccountService.register(new ExternalIdentity(
+                OAuthProvider.GOOGLE,
+                "first-subject",
+                "first@example.com",
+                "first-user",
+                "https://example.com/first.png"), "RestedUser");
+
+        assertThatThrownBy(() -> oAuthAccountService.register(new ExternalIdentity(
+                OAuthProvider.GITHUB,
+                "second-subject",
+                "second@example.com",
+                "second-user",
+                "https://example.com/second.png"), "resteduser"))
+                .isInstanceOf(RestApiException.class)
+                .extracting(exception -> ((RestApiException) exception).getErrorCode())
+                .isEqualTo(UserErrorCode.DUPLICATE_NICKNAME);
+    }
+
+    @Test
+    void databaseRejectsCaseInsensitiveDuplicateActiveNickname() {
+        userRepository.save(User.create("RestedUser"));
+
+        assertThatThrownBy(() -> userRepository.saveAndFlush(User.create("resteduser")))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

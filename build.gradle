@@ -25,7 +25,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
-    implementation 'software.amazon.awssdk:chimesdkmeetings'
     implementation 'software.amazon.awssdk:s3'
 	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 

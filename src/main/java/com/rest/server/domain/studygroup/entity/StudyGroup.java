@@ -35,6 +35,9 @@ public class StudyGroup extends BaseEntity {
     @Column(name = "description", nullable = false, length = 500)
     private String description;
 
+    @Column(name = "private", nullable = false)
+    private short privateValue;
+
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "studyGroup")
     private final List<StudyGroupMember> studyGroupMembers = new ArrayList<>();
@@ -54,6 +57,14 @@ public class StudyGroup extends BaseEntity {
 
     public void updateName(String name) {
         this.name = Objects.requireNonNull(name);
+    }
+
+    public boolean isPrivate() {
+        return privateValue == 1;
+    }
+
+    public void updatePrivate(boolean isPrivate) {
+        privateValue = (short) (isPrivate ? 1 : 0);
     }
 
     public List<StudyGroupMember> getStudyGroupMembers() {

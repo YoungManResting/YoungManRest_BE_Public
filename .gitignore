@@ -54,3 +54,6 @@ logs/
 Thumbs.db
 Desktop.ini
 .codex/
+
+### Temporary files ###
+tmp/

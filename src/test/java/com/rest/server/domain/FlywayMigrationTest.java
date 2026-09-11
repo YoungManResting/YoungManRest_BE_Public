@@ -18,4 +18,23 @@ class FlywayMigrationTest extends DataJpaSupport {
         assertThat(flyway.info().current()).isNotNull();
         assertThat(flyway.info().pending()).isEmpty();
     }
+
+    @Test
+    void seedsInitialPublishedWhatIsArticles() {
+        Number articleCount = (Number) em.createNativeQuery("""
+                SELECT COUNT(*)
+                FROM what_is_article
+                WHERE status = 'PUBLISHED'
+                  AND article_markdown IS NOT NULL
+                  AND jsonb_array_length(faqs) > 0
+                  AND jsonb_array_length(sources) > 0
+                  AND slug IN (
+                      '오픈소스란-무엇이며-GitHub는-어떻게-성장하고-수익을-내나요',
+                      'AI-역량검사에서는-무엇을-평가하고-어떻게-준비해야-하나요',
+                      'Redis를-도입해야-하는-가장-적절한-상황은-언제인가요'
+                  )
+                """).getSingleResult();
+
+        assertThat(articleCount.intValue()).isEqualTo(3);
+    }
 }

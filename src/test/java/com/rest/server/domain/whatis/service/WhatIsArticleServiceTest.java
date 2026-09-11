@@ -89,7 +89,8 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
     private WhatIsContent content() {
         return new WhatIsContent("AI 역량검사는 무엇을 평가하나요?", "AI 역량검사 평가 기준",
                 "평가 기준과 준비법을 설명합니다.", List.of("AI 역량검사"), "# AI 역량검사는 무엇을 평가하나요?\n본문",
-                List.of(new WhatIsContent.Faq("무엇을 보나요?", "행동과 수행 결과를 봅니다.")),
+                List.of(new WhatIsContent.Faq("무엇을 보나요?", "행동과 수행 결과를 봅니다.",
+                        List.of(new WhatIsContent.Source("공식 안내", "https://example.org/guide")))),
                 List.of(new WhatIsContent.Source("공식 안내", "https://example.org/guide")));
     }
 }

@@ -3,11 +3,14 @@ package com.rest.server.domain.whatis.service;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,7 +25,11 @@ public class WhatIsContentValidator {
     private static final Pattern HTML = Pattern.compile("<[/!]?[A-Za-z][^>]*>");
     private static final Pattern URL = Pattern.compile("https?://\\S+");
     private static final Pattern MARKDOWN_LINK = Pattern.compile("\\[([^]]+)]\\(([^)]+)\\)");
-    private static final Pattern CITATION = Pattern.compile("\\[\\^(S[1-9]\\d*)]");
+    private static final Pattern CITATION = Pattern.compile("\\{\\{cite:(S[1-9]\\d*)}}");
+    private static final Pattern CITATION_ONLY_LINE = Pattern.compile(
+            "(?m)^\\s*(?:\\{\\{cite:S[1-9]\\d*}}\\s*)+$");
+    private static final Pattern REPEATED_CITATION = Pattern.compile(
+            "(\\{\\{cite:(S[1-9]\\d*)}})(?:\\s*\\1)+");
 
     private final ObjectMapper mapper;
 
@@ -33,10 +40,13 @@ public class WhatIsContentValidator {
             if (!"web_search_call".equals(output.path("type").asText())
                     || !"completed".equals(output.path("status").asText())) continue;
             for (JsonNode source : output.path("action").path("sources")) {
-                String url = source.path("url").asText();
+                String url = normalizeSourceUrl(source.path("url").asText());
                 if (!isHttps(url)) continue;
                 String title = source.path("title").asText().strip();
-                sourcesByUrl.putIfAbsent(url, title.isBlank() ? URI.create(url).getHost() : title);
+                String fallbackTitle = URI.create(url).getHost();
+                String resolvedTitle = title.isBlank() ? fallbackTitle : title;
+                sourcesByUrl.merge(url, resolvedTitle,
+                        (existing, candidate) -> existing.equalsIgnoreCase(fallbackTitle) ? candidate : existing);
             }
         }
         require(!sourcesByUrl.isEmpty(), "웹 검색으로 확인된 출처가 없습니다.");
@@ -46,6 +56,13 @@ public class WhatIsContentValidator {
             catalog.add(new WhatIsResearchSource("S" + index++, source.getValue(), source.getKey()));
         }
         return List.copyOf(catalog);
+    }
+
+    public String extractResearchBrief(JsonNode response) {
+        requireCompleted(response);
+        String brief = outputText(response).strip();
+        require(validText(brief, 10000), "조사 요약이 비어 있거나 너무 깁니다.");
+        return brief;
     }
 
     public WhatIsContent parseArticle(JsonNode response, List<WhatIsResearchSource> sourceCatalog) throws IOException {
@@ -65,6 +82,8 @@ public class WhatIsContentValidator {
         require(!HTML.matcher(markdown).find() && !MARKDOWN_LINK.matcher(markdown).find()
                 && !URL.matcher(markdown).find() && !markdown.contains("!["),
                 "본문에는 출처 ID 표기만 사용할 수 있습니다.");
+        require(!CITATION_ONLY_LINE.matcher(markdown).find() && !REPEATED_CITATION.matcher(markdown).find(),
+                "본문 인용은 근거 문장 뒤에 중복 없이 표시해야 합니다.");
         require(content.primaryKeywords() != null && !content.primaryKeywords().isEmpty()
                 && content.primaryKeywords().stream().allMatch(s -> validText(s, 100)),
                 "핵심 키워드가 올바르지 않습니다.");
@@ -158,6 +177,28 @@ public class WhatIsContentValidator {
             return "https".equals(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
         } catch (RuntimeException e) {
             return false;
+        }
+    }
+
+    private String normalizeSourceUrl(String value) {
+        try {
+            URI uri = URI.create(value);
+            String query = uri.getRawQuery();
+            if (query == null) return value;
+            String normalizedQuery = Arrays.stream(query.split("&"))
+                    .filter(parameter -> {
+                        int separator = parameter.indexOf('=');
+                        String name = parameter.substring(0, separator >= 0 ? separator : parameter.length());
+                        return !name.toLowerCase(Locale.ROOT).startsWith("utm_");
+                    })
+                    .collect(Collectors.joining("&"));
+            StringBuilder normalized = new StringBuilder(uri.getScheme()).append("://")
+                    .append(uri.getRawAuthority()).append(uri.getRawPath() == null ? "" : uri.getRawPath());
+            if (!normalizedQuery.isBlank()) normalized.append('?').append(normalizedQuery);
+            if (uri.getRawFragment() != null) normalized.append('#').append(uri.getRawFragment());
+            return normalized.toString();
+        } catch (IllegalArgumentException e) {
+            return value;
         }
     }
 

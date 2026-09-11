@@ -34,7 +34,7 @@ public class StudyGroupJoinRequestService {
     private final StudyGroupMembershipService membershipService;
 
     @Transactional
-    public void submitJoinRequest(Long userId, Long studyGroupId) {
+    public StudyGroupJoinRequestListItem submitJoinRequest(Long userId, Long studyGroupId) {
         StudyGroup studyGroup = studyGroupRepository.findByIdAndDeletedAtIsNull(studyGroupId)
                 .orElseThrow(() -> new RestApiException(StudyGroupErrorCode.NOT_FOUND_STUDY_GROUP));
         if (studyGroup.isPrivate()) {
@@ -57,12 +57,14 @@ public class StudyGroupJoinRequestService {
                 throw new RestApiException(StudyGroupErrorCode.JOIN_REQUEST_ALREADY_PENDING);
             }
             existing.resubmit();
-            return;
+            return StudyGroupJoinRequestListItem.from(existing);
         }
 
         User applicant = userRepository.findByIdAndDeletedAtIsNull(userId)
                 .orElseThrow(() -> new RestApiException(UserErrorCode.NOT_FOUND_USER));
-        joinRequestRepository.save(StudyGroupJoinRequest.create(studyGroup, applicant));
+        StudyGroupJoinRequest joinRequest = joinRequestRepository.save(
+                StudyGroupJoinRequest.create(studyGroup, applicant));
+        return StudyGroupJoinRequestListItem.from(joinRequest);
     }
 
     @Transactional(readOnly = true)

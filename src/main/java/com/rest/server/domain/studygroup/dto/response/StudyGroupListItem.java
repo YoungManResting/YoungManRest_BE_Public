@@ -7,6 +7,8 @@ public record StudyGroupListItem(
         Long studyGroupId,
         String studyGroupName,
         long memberCount,
+        long capacity,
+        String description,
         StudyGroupRole currentUserRole,
         boolean isPrivate) {
 
@@ -15,6 +17,8 @@ public record StudyGroupListItem(
                 studyGroup.getId(),
                 studyGroup.getName(),
                 memberCount,
+                StudyGroup.MAX_MEMBER_COUNT,
+                studyGroup.getDescription(),
                 role,
                 studyGroup.isPrivate());
     }

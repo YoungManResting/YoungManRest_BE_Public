@@ -5,6 +5,7 @@ import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import com.rest.server.domain.whatis.dto.response.WhatIsContent;
+import com.rest.server.domain.whatis.dto.response.WhatIsResearchSource;
 import com.rest.server.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -40,6 +41,12 @@ public class WhatIsArticle extends BaseEntity {
     private List<WhatIsContent.Source> sources = List.of();
     @Column(length = 100)
     private String openaiResponseId;
+    @Column(length = 100)
+    private String researchResponseId;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(columnDefinition = "jsonb", nullable = false)
+    private List<WhatIsResearchSource> researchSources = List.of();
+    @Enumerated(EnumType.STRING) @Column(length = 20, nullable = false)
+    private WhatIsGenerationPhase generationPhase = WhatIsGenerationPhase.RESEARCH;
     @Column(length = 80)
     private String generationModel;
     @Column(columnDefinition = "text")
@@ -60,11 +67,22 @@ public class WhatIsArticle extends BaseEntity {
         status = WhatIsStatus.GENERATING;
         generationStartedAt = Instant.now();
         openaiResponseId = null;
+        researchResponseId = null;
+        researchSources = List.of();
+        generationPhase = WhatIsGenerationPhase.RESEARCH;
         errorMessage = null;
     }
 
-    public void attachResponse(String responseId, String model) {
+    public void attachResearchResponse(String responseId, String model) {
         openaiResponseId = responseId;
+        researchResponseId = responseId;
+        generationModel = model;
+    }
+
+    public void startArticleGeneration(String responseId, List<WhatIsResearchSource> sources, String model) {
+        openaiResponseId = responseId;
+        researchSources = List.copyOf(sources);
+        generationPhase = WhatIsGenerationPhase.ARTICLE;
         generationModel = model;
     }
 

@@ -8,7 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rest.server.domain.admin.service.AdminAccessService;
 import com.rest.server.domain.whatis.dto.response.WhatIsArticleResponse;
 import com.rest.server.domain.whatis.dto.response.WhatIsContent;
+import com.rest.server.domain.whatis.dto.response.WhatIsResearchSource;
 import com.rest.server.domain.whatis.entity.WhatIsArticle;
+import com.rest.server.domain.whatis.entity.WhatIsGenerationPhase;
 import com.rest.server.domain.whatis.entity.WhatIsStatus;
 import com.rest.server.domain.whatis.exception.WhatIsErrorCode;
 import com.rest.server.domain.whatis.repository.WhatIsArticleRepository;
@@ -61,14 +63,21 @@ public class WhatIsArticleService {
     @Transactional(readOnly = true)
     public List<Generation> pendingGenerations() {
         return repository.findAllByStatusAndDeletedAtIsNullOrderByGenerationStartedAtAsc(WhatIsStatus.GENERATING)
-                .stream().map(a -> new Generation(a.getId(), a.getTopic(), a.getOpenaiResponseId(),
+                .stream().map(a -> new Generation(a.getId(), a.getTopic(), a.getGenerationPhase(),
+                        a.getOpenaiResponseId(), a.getResearchResponseId(), a.getResearchSources(),
                         a.getGenerationStartedAt())).toList();
     }
 
     @Transactional
-    public void attach(Generation generation, String responseId, String model) {
+    public void attachResearch(Generation generation, String responseId, String model) {
         WhatIsArticle article = locked(generation.id());
-        if (matches(article, generation)) article.attachResponse(responseId, model);
+        if (matches(article, generation)) article.attachResearchResponse(responseId, model);
+    }
+
+    @Transactional
+    public void attachArticle(Generation generation, String responseId, List<WhatIsResearchSource> sources, String model) {
+        WhatIsArticle article = locked(generation.id());
+        if (matches(article, generation)) article.startArticleGeneration(responseId, sources, model);
     }
 
     @Transactional
@@ -91,12 +100,14 @@ public class WhatIsArticleService {
     private boolean matches(WhatIsArticle article, Generation generation) {
         return article.getStatus() == WhatIsStatus.GENERATING
                 && Objects.equals(article.getGenerationStartedAt(), generation.startedAt())
-                && Objects.equals(article.getOpenaiResponseId(), generation.responseId());
+                && Objects.equals(article.getOpenaiResponseId(), generation.responseId())
+                && article.getGenerationPhase() == generation.phase();
     }
 
     private WhatIsArticle locked(Long id) {
         return repository.findForUpdate(id).orElseThrow(() -> new RestApiException(WhatIsErrorCode.NOT_FOUND));
     }
 
-    public record Generation(Long id, String topic, String responseId, Instant startedAt) {}
+    public record Generation(Long id, String topic, WhatIsGenerationPhase phase, String responseId,
+            String researchResponseId, List<WhatIsResearchSource> researchSources, Instant startedAt) {}
 }

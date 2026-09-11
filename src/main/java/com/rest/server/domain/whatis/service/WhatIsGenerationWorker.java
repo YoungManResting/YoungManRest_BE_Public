@@ -42,7 +42,8 @@ public class WhatIsGenerationWorker {
                 if ("completed".equals(status)) {
                     if (generation.phase() == WhatIsGenerationPhase.RESEARCH) {
                         var sources = validator.extractResearchSources(response);
-                        JsonNode articleResponse = client.createArticle(generation, sources);
+                        String researchBrief = validator.extractResearchBrief(response);
+                        JsonNode articleResponse = client.createArticle(generation, researchBrief, sources);
                         String id = articleResponse == null ? "" : articleResponse.path("id").asText();
                         if (id.isBlank()) throw new IllegalArgumentException("집필 요청 ID를 받지 못했습니다.");
                         articles.attachArticle(generation, id, sources, WhatIsGenerationClient.MODEL);

@@ -23,6 +23,32 @@ class WhatIsContentValidatorTest {
     }
 
     @Test
+    void removesTrackingParametersAndDeduplicatesResearchSources() throws Exception {
+        JsonNode response = mapper.readTree("""
+                {"status":"completed","output":[{"type":"web_search_call","status":"completed",
+                "action":{"sources":[
+                  {"title":"example.org","url":"https://example.org/research?utm_source=openai"},
+                  {"title":"연구 근거","url":"https://example.org/research"}
+                ]}}]}
+                """);
+
+        assertThat(validator.extractResearchSources(response))
+                .containsExactly(new WhatIsResearchSource("S1", "연구 근거", SOURCE));
+    }
+
+    @Test
+    void extractsOnlyResearchTextForTheArticleRequest() throws Exception {
+        JsonNode response = mapper.readTree("""
+                {"status":"completed","output":[
+                  {"type":"web_search_call","status":"completed","action":{"sources":[]}},
+                  {"type":"message","content":[{"type":"output_text","text":"  핵심 조사 결과  "}]}
+                ]}
+                """);
+
+        assertThat(validator.extractResearchBrief(response)).isEqualTo("핵심 조사 결과");
+    }
+
+    @Test
     void resolvesOnlyCatalogCitationIdsIntoPublishedLinks() throws Exception {
         var result = validator.parseArticle(articleResponse(article("S1")), catalog());
 
@@ -50,12 +76,23 @@ class WhatIsContentValidatorTest {
                 .hasMessageContaining("출처 ID");
     }
 
+    @Test
+    void rejectsCitationOnlyLines() throws Exception {
+        var article = article("S1");
+        var generated = new WhatIsGeneratedContent(article.title(), article.metaTitle(), article.metaDescription(),
+                article.primaryKeywords(), article.articleMarkdown() + "\n{{cite:S1}}\n", article.faqs());
+
+        assertThatThrownBy(() -> validator.parseArticle(articleResponse(generated), catalog()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("근거 문장 뒤");
+    }
+
     private WhatIsGeneratedContent article(String citationId) {
         StringBuilder markdown = new StringBuilder("# AI 역량검사는 무엇을 평가하나요?\n\n");
         for (int i = 0; i < 10; i++) {
             markdown.append("## 평가 영역 ").append(i).append("는 무엇인가요?\n\n")
                     .append("지원자의 행동을 관찰하며 점수의 해석에는 맥락이 필요합니다. ".repeat(30))
-                    .append("[^").append(citationId).append("]\n\n");
+                    .append("{{cite:").append(citationId).append("}}\n\n");
         }
         return new WhatIsGeneratedContent("AI 역량검사는 무엇을 평가하나요?", "AI 역량검사 평가 기준",
                 "평가 영역과 준비 방법을 설명합니다.", List.of("AI 역량검사", "평가", "준비"), markdown.toString(),

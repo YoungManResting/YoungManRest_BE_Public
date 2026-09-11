@@ -36,7 +36,7 @@ class WhatIsGenerationWorkerTest {
         worker.poll();
 
         verify(articles).attachResearch(generation, "resp_research", "gpt-5.6-terra");
-        verify(client, never()).createArticle(any(), any());
+        verify(client, never()).createArticle(any(), anyString(), any());
     }
 
     @Test
@@ -46,7 +46,9 @@ class WhatIsGenerationWorkerTest {
         var researchResponse = mapper.readTree("{\"status\":\"completed\"}");
         when(client.retrieve("resp_research")).thenReturn(researchResponse);
         when(validator.extractResearchSources(researchResponse)).thenReturn(sources);
-        when(client.createArticle(generation, sources)).thenReturn(mapper.readTree("{\"id\":\"resp_article\",\"status\":\"queued\"}"));
+        when(validator.extractResearchBrief(researchResponse)).thenReturn("조사 결과");
+        when(client.createArticle(generation, "조사 결과", sources))
+                .thenReturn(mapper.readTree("{\"id\":\"resp_article\",\"status\":\"queued\"}"));
 
         worker.poll();
 
@@ -78,7 +80,7 @@ class WhatIsGenerationWorkerTest {
         worker.poll();
 
         verify(client, never()).createResearch(any());
-        verify(client, never()).createArticle(any(), any());
+        verify(client, never()).createArticle(any(), anyString(), any());
         verify(articles, never()).publish(any(), any());
     }
 
@@ -99,7 +101,7 @@ class WhatIsGenerationWorkerTest {
     @Test
     void timesOutWithoutSendingAnotherRequest() {
         generation = new WhatIsArticleService.Generation(2L, "토픽", WhatIsGenerationPhase.RESEARCH, "resp_research",
-                "resp_research", List.of(), Instant.now().minusSeconds(1801));
+                List.of(), Instant.now().minusSeconds(1801));
         when(articles.pendingGenerations()).thenReturn(List.of(generation));
 
         worker.poll();
@@ -110,11 +112,11 @@ class WhatIsGenerationWorkerTest {
 
     private WhatIsArticleService.Generation researchGeneration(String responseId) {
         return new WhatIsArticleService.Generation(2L, "평가 항목과 준비 방법", WhatIsGenerationPhase.RESEARCH,
-                responseId, responseId, List.of(), Instant.now());
+                responseId, List.of(), Instant.now());
     }
 
     private WhatIsArticleService.Generation articleGeneration(String responseId) {
         return new WhatIsArticleService.Generation(2L, "평가 항목과 준비 방법", WhatIsGenerationPhase.ARTICLE,
-                responseId, "resp_research", sources, Instant.now());
+                responseId, sources, Instant.now());
     }
 }

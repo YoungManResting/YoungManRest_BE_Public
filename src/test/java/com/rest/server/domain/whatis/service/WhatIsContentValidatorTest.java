@@ -73,6 +73,19 @@ class WhatIsContentValidatorTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("HTML");
     }
 
+    @Test
+    void rejectsMarkdownLinkInFaqAnswer() throws Exception {
+        var response = response(true, article(), SOURCE);
+        var output = (com.fasterxml.jackson.databind.node.ObjectNode) response.path("output").get(1).path("content").get(0);
+        var content = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(output.path("text").asText());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) content.path("faqs").get(0))
+                .put("answer", "([연구 근거](https://example.org/research))");
+        output.put("text", mapper.writeValueAsString(content));
+
+        assertThatThrownBy(() -> validator.parse(response)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("FAQ");
+    }
+
     private String article() {
         StringBuilder text = new StringBuilder("# AI 역량검사는 무엇을 평가하나요?\n\n");
         for (int i = 0; i < 10; i++) {
@@ -86,9 +99,9 @@ class WhatIsContentValidatorTest {
     private JsonNode response(boolean searched, String article, String reference) throws Exception {
         var content = new WhatIsContent("AI 역량검사는 무엇을 평가하나요?", "AI 역량검사 평가 기준",
                 "평가 영역과 준비 방법을 설명합니다.", List.of("AI 역량검사", "평가", "준비"), article,
-                List.of(new WhatIsContent.Faq("무엇을 평가하나요?", "여러 영역을 평가합니다."),
-                        new WhatIsContent.Faq("어떻게 준비하나요?", "공식 안내를 확인합니다."),
-                        new WhatIsContent.Faq("점수가 보장되나요?", "보장되지 않습니다.")),
+                List.of(new WhatIsContent.Faq("무엇을 평가하나요?", "여러 영역을 평가합니다.", citations(reference)),
+                        new WhatIsContent.Faq("어떻게 준비하나요?", "공식 안내를 확인합니다.", citations(reference)),
+                        new WhatIsContent.Faq("점수가 보장되나요?", "보장되지 않습니다.", citations(reference))),
                 List.of(new WhatIsContent.Source("연구 근거", reference)));
         var output = mapper.createArrayNode();
         if (searched) output.add(mapper.valueToTree(Map.of("type", "web_search_call", "status", "completed",
@@ -96,5 +109,9 @@ class WhatIsContentValidatorTest {
         output.add(mapper.valueToTree(Map.of("type", "message", "content", List.of(Map.of(
                 "type", "output_text", "text", mapper.writeValueAsString(content))))));
         return mapper.createObjectNode().put("status", "completed").set("output", output);
+    }
+
+    private List<WhatIsContent.Source> citations(String url) {
+        return List.of(new WhatIsContent.Source("연구 근거", url));
     }
 }

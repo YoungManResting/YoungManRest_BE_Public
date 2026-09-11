@@ -19,6 +19,7 @@ public class WhatIsContentValidator {
     private final ObjectMapper mapper;
     private static final Pattern LINKS = Pattern.compile("\\[([^\\]]+)\\]\\((https://[^\\s)]+)\\)");
     private static final Pattern HTML = Pattern.compile("<[/!]?[A-Za-z][^>]*>");
+    private static final Pattern URL = Pattern.compile("https?://\\S+");
 
     public WhatIsContent parse(JsonNode response) throws IOException {
         require(response != null && "completed".equals(response.path("status").asText()), "생성이 완료되지 않았습니다.");
@@ -71,7 +72,7 @@ public class WhatIsContentValidator {
                 && content.primaryKeywords().stream().allMatch(s -> validText(s, 100)),
                 "핵심 키워드가 올바르지 않습니다.");
         require(content.faqs() != null && !content.faqs().isEmpty()
-                && content.faqs().stream().allMatch(f -> validText(f.question(), 300) && validText(f.answer(), 3000))
+                && content.faqs().stream().allMatch(this::validFaq)
                 && content.faqs().stream().map(WhatIsContent.Faq::question).distinct().count() == content.faqs().size(),
                 "FAQ가 비어 있거나 중복됩니다.");
         require(content.references() != null && !content.references().isEmpty(), "출처가 없습니다.");
@@ -80,6 +81,13 @@ public class WhatIsContentValidator {
             require(validText(source.title(), 500) && isHttps(source.url()) && verified.contains(source.url()),
                     "검색으로 확인되지 않은 출처가 포함되어 있습니다.");
             references.putIfAbsent(source.url(), source);
+        }
+        for (var faq : content.faqs()) {
+            for (var citation : faq.citations()) {
+                require(validText(citation.title(), 500) && isHttps(citation.url()) && verified.contains(citation.url()),
+                        "FAQ에 검색으로 확인되지 않은 출처가 포함되어 있습니다.");
+                references.putIfAbsent(citation.url(), citation);
+            }
         }
         var links = LINKS.matcher(markdown);
         int count = 0;
@@ -102,6 +110,13 @@ public class WhatIsContentValidator {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    private boolean validFaq(WhatIsContent.Faq faq) {
+        return faq != null && validText(faq.question(), 300) && validText(faq.answer(), 3000)
+                && !LINKS.matcher(faq.answer()).find() && !HTML.matcher(faq.answer()).find()
+                && !URL.matcher(faq.answer()).find() && faq.citations() != null && !faq.citations().isEmpty()
+                && faq.citations().size() <= 3;
     }
 
     private boolean validText(String value, int max) {

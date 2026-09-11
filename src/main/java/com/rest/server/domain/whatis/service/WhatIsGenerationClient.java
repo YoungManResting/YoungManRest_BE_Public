@@ -46,7 +46,9 @@ public class WhatIsGenerationClient {
                 Write 8,000–18,000 characters excluding references. Do not include a manual table
                 of contents; the site generates it. Use inline Markdown source links.
                 title is plain text without Markdown markers; it must match the H1 text after '# '.
-                Provide 3–6 FAQs, 3–8 primary keywords,
+                Provide 3–6 FAQs, each with a plain-text answer and 1–3 structured citations.
+                FAQ answers must not contain Markdown, HTML, or raw URLs; place every FAQ source in
+                that FAQ's citations array instead. Provide 3–8 primary keywords,
                 a concise metaTitle (up to 200 characters) and metaDescription (up to 320).
                 No raw HTML or images. Do not insert hidden reasoning or quality scores.
                 """;
@@ -87,10 +89,12 @@ public class WhatIsGenerationClient {
             properties.put(key, string);
         }
         properties.put("primaryKeywords", Map.of("type", "array", "items", string));
+        Map<String, Object> source = object(Map.of("title", string, "url", string));
         properties.put("faqs", Map.of("type", "array", "items",
-                object(Map.of("question", string, "answer", string))));
+                object(Map.of("question", string, "answer", string,
+                        "citations", Map.of("type", "array", "items", source)))));
         properties.put("references", Map.of("type", "array", "items",
-                object(Map.of("title", string, "url", string))));
+                source));
         return object(properties);
     }
 

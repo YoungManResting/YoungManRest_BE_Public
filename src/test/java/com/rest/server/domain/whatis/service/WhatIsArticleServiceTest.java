@@ -42,7 +42,7 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
         em.flush();
         em.clear();
         var generation = service.pendingGenerations().getFirst();
-        service.attach(generation, "resp_test", "gpt-5.6-terra");
+        service.attachResearch(generation, "resp_test", "gpt-5.6-terra");
         em.flush();
         em.clear();
         var attached = service.pendingGenerations().getFirst();

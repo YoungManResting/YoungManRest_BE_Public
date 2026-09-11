@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientResponseException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.rest.server.domain.whatis.entity.WhatIsGenerationPhase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,17 +27,28 @@ public class WhatIsGenerationWorker {
                     continue;
                 }
                 if (generation.responseId() == null) {
-                    JsonNode response = client.create(generation);
+                    if (generation.phase() != WhatIsGenerationPhase.RESEARCH) {
+                        throw new IllegalArgumentException("집필 응답 ID가 없습니다. 다시 생성해 주세요.");
+                    }
+                    JsonNode response = client.createResearch(generation);
                     String id = response == null ? "" : response.path("id").asText();
                     if (id.isBlank()) throw new IllegalArgumentException("생성 요청 ID를 받지 못했습니다.");
-                    articles.attach(generation, id, WhatIsGenerationClient.MODEL);
+                    articles.attachResearch(generation, id, WhatIsGenerationClient.MODEL);
                     continue;
                 }
                 JsonNode response = client.retrieve(generation.responseId());
                 String status = response == null ? "" : response.path("status").asText();
                 if ("queued".equals(status) || "in_progress".equals(status)) continue;
                 if ("completed".equals(status)) {
-                    articles.publish(generation, validator.parse(response));
+                    if (generation.phase() == WhatIsGenerationPhase.RESEARCH) {
+                        var sources = validator.extractResearchSources(response);
+                        JsonNode articleResponse = client.createArticle(generation, sources);
+                        String id = articleResponse == null ? "" : articleResponse.path("id").asText();
+                        if (id.isBlank()) throw new IllegalArgumentException("집필 요청 ID를 받지 못했습니다.");
+                        articles.attachArticle(generation, id, sources, WhatIsGenerationClient.MODEL);
+                    } else {
+                        articles.publish(generation, validator.parseArticle(response, generation.researchSources()));
+                    }
                 } else {
                     articles.fail(generation, "생성이 완료되지 않았습니다 (" + status + "). 다시 시도해 주세요.");
                 }

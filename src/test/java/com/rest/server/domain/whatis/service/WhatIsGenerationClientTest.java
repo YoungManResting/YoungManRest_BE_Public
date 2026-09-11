@@ -5,25 +5,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rest.server.domain.whatis.dto.response.WhatIsResearchSource;
+import com.rest.server.domain.whatis.entity.WhatIsGenerationPhase;
 import com.sun.net.httpserver.HttpServer;
 
 class WhatIsGenerationClientTest {
     @Test
-    void sendsTerraBackgroundWebSearchAutoAndFullSkillThenRetrievesSameResponse() throws Exception {
+    void separatesWebResearchFromSchemaConstrainedArticleWriting() throws Exception {
         var mapper = new ObjectMapper();
-        var request = new AtomicReference<JsonNode>();
-        var query = new AtomicReference<String>();
+        var requests = new CopyOnWriteArrayList<JsonNode>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/responses", exchange -> {
-            if (exchange.getRequestMethod().equals("POST")) {
-                request.set(mapper.readTree(exchange.getRequestBody()));
-            } else {
-                query.set(exchange.getRequestURI().toString());
-            }
+            if (exchange.getRequestMethod().equals("POST")) requests.add(mapper.readTree(exchange.getRequestBody()));
             byte[] response = "{\"id\":\"resp_test\",\"status\":\"queued\"}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.length);
@@ -34,22 +32,28 @@ class WhatIsGenerationClientTest {
         try {
             var client = new WhatIsGenerationClient(mapper,
                     "http://127.0.0.1:" + server.getAddress().getPort(), "test-key");
-            client.create(new WhatIsArticleService.Generation(2L, "AI 역량검사 항목과 준비 방법", null, Instant.now()));
-            var body = request.get();
-            assertThat(body.path("model").asText()).isEqualTo("gpt-5.6-terra");
-            assertThat(body.path("background").asBoolean()).isTrue();
-            assertThat(body.path("store").asBoolean()).isTrue();
-            assertThat(body.path("tool_choice").asText()).isEqualTo("auto");
-            assertThat(body.path("tools").get(0).path("type").asText()).isEqualTo("web_search");
-            assertThat(body.path("include").get(0).asText()).isEqualTo("web_search_call.action.sources");
-            assertThat(body.path("text").path("format").path("strict").asBoolean()).isTrue();
-            assertThat(body.path("text").path("format").path("schema").path("additionalProperties").asBoolean()).isFalse();
-            assertThat(body.path("input").get(0).path("content").asText())
-                    .contains("# Korean Deep Explainer", "## Final quality gate", "not a mandatory article title");
-            assertThat(body.path("input").get(1).path("content").asText()).contains("AI 역량검사 항목과 준비 방법");
-            client.retrieve("resp_test");
-            assertThat(query.get()).startsWith("/v1/responses/resp_test?")
-                    .contains("web_search_call.action.sources");
+            var research = new WhatIsArticleService.Generation(2L, "AI 역량검사 항목과 준비 방법",
+                    WhatIsGenerationPhase.RESEARCH, null, null, List.of(), Instant.now());
+            client.createResearch(research);
+            var article = new WhatIsArticleService.Generation(2L, "AI 역량검사 항목과 준비 방법",
+                    WhatIsGenerationPhase.ARTICLE, "resp_article", "resp_research",
+                    List.of(new WhatIsResearchSource("S1", "공식 안내", "https://example.org/guide")), Instant.now());
+            client.createArticle(article, article.researchSources());
+
+            JsonNode researchRequest = requests.get(0);
+            assertThat(researchRequest.path("model").asText()).isEqualTo("gpt-5.6-terra");
+            assertThat(researchRequest.path("tools").get(0).path("type").asText()).isEqualTo("web_search");
+            assertThat(researchRequest.path("tool_choice").asText()).isEqualTo("required");
+            assertThat(researchRequest.path("include").get(0).asText()).isEqualTo("web_search_call.action.sources");
+
+            JsonNode articleRequest = requests.get(1);
+            assertThat(articleRequest.path("previous_response_id").asText()).isEqualTo("resp_research");
+            assertThat(articleRequest.has("tools")).isFalse();
+            assertThat(articleRequest.path("text").path("format").path("strict").asBoolean()).isTrue();
+            assertThat(articleRequest.path("text").path("format").path("schema").path("properties")
+                    .has("references")).isFalse();
+            assertThat(articleRequest.path("text").path("format").path("schema").path("properties")
+                    .path("faqs").path("items").path("properties").has("citationIds")).isTrue();
         } finally {
             server.stop(0);
         }

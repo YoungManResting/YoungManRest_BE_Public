@@ -64,7 +64,7 @@ public class WhatIsArticleService {
     public List<Generation> pendingGenerations() {
         return repository.findAllByStatusAndDeletedAtIsNullOrderByGenerationStartedAtAsc(WhatIsStatus.GENERATING)
                 .stream().map(a -> new Generation(a.getId(), a.getTopic(), a.getGenerationPhase(),
-                        a.getOpenaiResponseId(), a.getResearchResponseId(), a.getResearchSources(),
+                        a.getOpenaiResponseId(), a.getResearchSources(),
                         a.getGenerationStartedAt())).toList();
     }
 
@@ -109,5 +109,5 @@ public class WhatIsArticleService {
     }
 
     public record Generation(Long id, String topic, WhatIsGenerationPhase phase, String responseId,
-            String researchResponseId, List<WhatIsResearchSource> researchSources, Instant startedAt) {}
+            List<WhatIsResearchSource> researchSources, Instant startedAt) {}
 }

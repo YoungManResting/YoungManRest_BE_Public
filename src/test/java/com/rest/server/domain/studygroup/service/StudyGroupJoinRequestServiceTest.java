@@ -1,6 +1,7 @@
 package com.rest.server.domain.studygroup.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +51,8 @@ class StudyGroupJoinRequestServiceTest {
         when(joinRequestRepository.findByStudyGroupIdAndApplicantIdAndDeletedAtIsNull(10L, 2L))
                 .thenReturn(Optional.empty());
         when(userRepository.findByIdAndDeletedAtIsNull(2L)).thenReturn(Optional.of(applicant));
+        when(joinRequestRepository.save(any(StudyGroupJoinRequest.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         service.submitJoinRequest(2L, 10L);
 

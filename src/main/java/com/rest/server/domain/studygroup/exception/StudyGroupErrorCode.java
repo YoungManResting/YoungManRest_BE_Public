@@ -28,6 +28,7 @@ public enum StudyGroupErrorCode implements ErrorCode {
     PENDING_JOIN_REQUEST_EXISTS(HttpStatus.CONFLICT, "가입 요청을 보낸 사용자입니다. 가입 요청을 승인해 주세요."),
     PENDING_INVITATION_EXISTS(HttpStatus.CONFLICT, "이 스터디에서 받은 초대가 있습니다. 초대에 응답해 주세요."),
     ALREADY_STUDY_GROUP_MEMBER(HttpStatus.CONFLICT, "이미 가입한 스터디입니다."),
+    STUDY_GROUP_MEMBER_LIMIT_REACHED(HttpStatus.CONFLICT, "스터디 그룹은 최대 10명까지 가입할 수 있습니다."),
     CANNOT_JOIN_PRIVATE_STUDY_GROUP(HttpStatus.FORBIDDEN, "비공개 스터디에는 가입을 요청할 수 없습니다.");
 
     private final HttpStatus httpStatus;

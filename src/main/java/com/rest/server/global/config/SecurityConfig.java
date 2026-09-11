@@ -56,7 +56,13 @@ public class SecurityConfig {
                         .sessionFixation(sessionFixation -> sessionFixation.changeSessionId()))
                 .requestCache(requestCache -> requestCache.requestCache(new NullRequestCache()))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/ai-competency/community").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/what-is/articles",
+                                "/api/what-is/articles/*",
+                                "/api/ai-competency/community",
+                                "/api/study-groups/public")
+                        .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/ai-competency/chat/messages",
                                 "/api/ai-competency/games/*/clear-events").permitAll()
                         .requestMatchers(

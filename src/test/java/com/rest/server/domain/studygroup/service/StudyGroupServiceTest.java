@@ -51,6 +51,7 @@ class StudyGroupServiceTest {
         StudyGroupMember membership = mock(StudyGroupMember.class);
         when(studyGroup.getId()).thenReturn(10L);
         when(studyGroup.getName()).thenReturn("스터디");
+        when(studyGroup.getDescription()).thenReturn("소개");
         when(memberRepository.countByStudyGroupIdAndDeletedAtIsNull(10L)).thenReturn(3L);
         when(memberRepository.findByStudyGroupIdAndUserIdAndDeletedAtIsNull(10L, 1L))
                 .thenReturn(Optional.of(membership));
@@ -62,6 +63,8 @@ class StudyGroupServiceTest {
 
         assertThat(response.studyGroups().getFirst().currentUserRole()).isEqualTo(StudyGroupRole.ADMIN);
         assertThat(response.studyGroups().getFirst().memberCount()).isEqualTo(3L);
+        assertThat(response.studyGroups().getFirst().capacity()).isEqualTo(10L);
+        assertThat(response.studyGroups().getFirst().description()).isEqualTo("소개");
     }
 
     @Test

@@ -54,7 +54,8 @@ public class StudyGroupController {
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestParam(required = false) Long cursor,
             @RequestParam @Min(1) @Max(100) int size) {
-        return studyGroupService.getPublicStudyGroups(requireUserId(principal), cursor, size);
+        Long userId = principal == null ? null : principal.userId();
+        return studyGroupService.getPublicStudyGroups(userId, cursor, size);
     }
 
     @PostMapping("/api/study-groups")

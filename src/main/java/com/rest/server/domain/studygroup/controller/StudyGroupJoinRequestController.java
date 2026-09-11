@@ -1,5 +1,6 @@
 package com.rest.server.domain.studygroup.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
+import com.rest.server.domain.studygroup.dto.response.StudyGroupJoinRequestListItem;
 import com.rest.server.domain.studygroup.dto.response.StudyGroupJoinRequestListResponse;
 import com.rest.server.domain.studygroup.exception.StudyGroupErrorCode;
 import com.rest.server.domain.studygroup.service.StudyGroupJoinRequestService;
@@ -23,11 +25,12 @@ public class StudyGroupJoinRequestController {
     private final StudyGroupJoinRequestService joinRequestService;
 
     @PostMapping("/api/study-groups/{studyGroupId}/join-requests")
-    public ResponseEntity<Void> submitJoinRequest(
+    public ResponseEntity<StudyGroupJoinRequestListItem> submitJoinRequest(
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @PathVariable Long studyGroupId) {
-        joinRequestService.submitJoinRequest(requireUserId(principal), studyGroupId);
-        return ResponseEntity.noContent().build();
+        StudyGroupJoinRequestListItem joinRequest = joinRequestService
+                .submitJoinRequest(requireUserId(principal), studyGroupId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(joinRequest);
     }
 
     @GetMapping("/api/users/me/study-group-join-requests")

@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/what-is/articles",
+                                "/api/what-is/articles/*",
                                 "/api/ai-competency/community",
                                 "/api/study-groups/public")
                         .permitAll()

@@ -71,12 +71,32 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
     }
 
     @Test
+    void softDeletesArticleAndRemovesItFromAdminAndPublicLists() {
+        var row = service.create(adminId, "삭제할 토픽");
+        service.start(adminId, row.id());
+        var generation = service.pendingGenerations().stream()
+                .filter(item -> item.id().equals(row.id())).findFirst().orElseThrow();
+        service.publish(generation, content());
+
+        service.delete(adminId, row.id());
+        em.flush();
+        em.clear();
+
+        assertThat(repository.findById(row.id()).orElseThrow().isDeleted()).isTrue();
+        assertThat(service.adminList(adminId)).noneMatch(item -> item.id().equals(row.id()));
+        assertThat(service.published()).noneMatch(item -> item.id().equals(row.id()));
+        assertThatThrownBy(() -> service.detail("AI-역량검사는-무엇을-평가하나요"))
+                .isInstanceOf(RestApiException.class);
+    }
+
+    @Test
     void rejectsNonAdminRegistrationAndGeneration() {
         var user = User.create("what-is-reader");
         em.persist(user);
         em.flush();
         assertThatThrownBy(() -> service.create(user.getId(), "토픽")).isInstanceOf(RestApiException.class);
         assertThatThrownBy(() -> service.start(user.getId(), 1L)).isInstanceOf(RestApiException.class);
+        assertThatThrownBy(() -> service.delete(user.getId(), 1L)).isInstanceOf(RestApiException.class);
     }
 
     @Test

@@ -47,6 +47,12 @@ public class WhatIsArticleService {
         return WhatIsArticleResponse.from(article, false);
     }
 
+    @Transactional
+    public void delete(Long userId, Long id) {
+        adminAccess.requireAdmin(userId);
+        locked(id).delete();
+    }
+
     @Transactional(readOnly = true)
     public List<WhatIsArticleResponse> published() {
         return repository.findAllByStatusAndDeletedAtIsNullOrderByPublishedAtDesc(WhatIsStatus.PUBLISHED)

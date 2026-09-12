@@ -25,6 +25,7 @@ public class WhatIsGenerationClient {
     private final ObjectMapper mapper;
     private final String researchInstructions;
     private final String articleInstructions;
+    private final String translationInstructions;
 
     public WhatIsGenerationClient(ObjectMapper mapper,
             @Value("${spring.ai.openai.base-url}") String baseUrl,
@@ -36,6 +37,8 @@ public class WhatIsGenerationClient {
         client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory)
                 .defaultHeader("Authorization", "Bearer " + apiKey).build();
         articleInstructions = new ClassPathResource("what-is/SKILL.md")
+                .getContentAsString(StandardCharsets.UTF_8);
+        translationInstructions = new ClassPathResource("what-is/translation.md")
                 .getContentAsString(StandardCharsets.UTF_8);
         researchInstructions = """
                 Research the supplied Korean topic with web_search before responding. Use authoritative
@@ -92,6 +95,31 @@ public class WhatIsGenerationClient {
         return client.get().uri(builder -> builder.path("/v1/responses/{id}")
                 .queryParam("include[]", "web_search_call.action.sources").build(id))
                 .retrieve().body(JsonNode.class);
+    }
+
+    public JsonNode createTranslation(WhatIsTranslationService.Work work,
+            WhatIsTranslationContent.Input input) throws IOException {
+        var locale = com.rest.server.domain.whatis.entity.WhatIsTranslationLocale.fromCode(work.locale());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", MODEL);
+        body.put("background", true);
+        body.put("store", true);
+        body.put("reasoning", Map.of("effort", "medium"));
+        body.put("max_output_tokens", 32000);
+        body.put("prompt_cache_key", "what-is-translation-v1-" + work.locale());
+        body.put("metadata", Map.of("workflow", "what-is-translation", "translation_id", work.id().toString(),
+                "attempt_id", work.attemptId().toString(), "source_version", Integer.toString(work.sourceVersion())));
+        body.put("input", List.of(Map.of("role", "developer", "content", translationInstructions),
+                Map.of("role", "user", "content", mapper.writeValueAsString(Map.of(
+                        "target_language", locale.getLanguageName(), "target_locale", locale.getLanguageTag(),
+                        "source_language", "en".equals(work.locale()) ? "ko" : "en", "source", input)))));
+        var properties = new LinkedHashMap<String, Object>();
+        properties.put("slug", Map.of("type", "string"));
+        properties.put("content", schema());
+        body.put("text", Map.of("format", Map.of("type", "json_schema", "name", "what_is_translation",
+                "strict", true, "schema", object(properties))));
+        return client.post().uri("/v1/responses").contentType(MediaType.APPLICATION_JSON)
+                .body(body).retrieve().body(JsonNode.class);
     }
 
     private Map<String, Object> schema() {

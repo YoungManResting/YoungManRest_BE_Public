@@ -13,13 +13,15 @@ import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.whatis.dto.response.WhatIsContent;
 import com.rest.server.domain.whatis.entity.WhatIsStatus;
 import com.rest.server.domain.whatis.repository.WhatIsArticleRepository;
+import com.rest.server.domain.whatis.repository.WhatIsArticleTranslationRepository;
 import com.rest.server.global.exception.RestApiException;
 import com.rest.server.global.support.DataJpaSupport;
 
-@Import({WhatIsArticleService.class, AdminAccessService.class})
+@Import({WhatIsArticleService.class, WhatIsTranslationService.class, AdminAccessService.class})
 class WhatIsArticleServiceTest extends DataJpaSupport {
     @Autowired WhatIsArticleService service;
     @Autowired WhatIsArticleRepository repository;
+    @Autowired WhatIsArticleTranslationRepository translations;
     private Long adminId;
 
     @BeforeEach
@@ -56,6 +58,8 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
         assertThat(published.faqs()).hasSize(1);
         assertThat(published.sources()).hasSize(1);
         assertThat(published.publishedAt()).isNotNull();
+        var english = translations.findByArticleIdAndLocaleAndDeletedAtIsNull(row.id(), "en").orElseThrow();
+        assertThat(english.getRequestedSourceVersion()).isEqualTo(1);
     }
 
     @Test

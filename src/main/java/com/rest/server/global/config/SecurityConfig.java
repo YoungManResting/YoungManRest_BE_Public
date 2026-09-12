@@ -60,6 +60,10 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/what-is/articles",
                                 "/api/what-is/articles/*",
+                                "/api/what-is/articles/*/alternates",
+                                "/api/what-is/locales",
+                                "/api/what-is/locales/*/articles",
+                                "/api/what-is/locales/*/articles/*",
                                 "/api/ai-competency/community",
                                 "/api/study-groups/public")
                         .permitAll()

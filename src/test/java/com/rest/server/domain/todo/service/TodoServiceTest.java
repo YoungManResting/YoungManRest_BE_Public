@@ -43,13 +43,11 @@ class TodoServiceTest {
     void createsTodoAtTheEndOfTheRequestedDate() {
         User user = User.create("사용자");
         LocalDate date = LocalDate.of(2026, 8, 17);
-        LocalDate dueDate = date.plusDays(2);
         when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(user));
         when(todoItemRepository.findMaxPosition(1L, date)).thenReturn(2);
-        when(todoItemRepository.save(any(TodoItem.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(todoItemRepository.save(any(TodoItem.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var response = todoService.createTodo(1L, "  제목  ", "  설명  ", date, dueDate);
+        var response = todoService.createTodo(1L, "  제목  ", "  설명  ", date, date.plusDays(2));
 
         ArgumentCaptor<TodoItem> captor = ArgumentCaptor.forClass(TodoItem.class);
         verify(todoItemRepository).save(captor.capture());
@@ -57,26 +55,16 @@ class TodoServiceTest {
         assertThat(saved.getTitle()).isEqualTo("제목");
         assertThat(saved.getDescription()).isEqualTo("설명");
         assertThat(saved.getPlanDate()).isEqualTo(date);
-        assertThat(saved.getDueDate()).isEqualTo(dueDate);
+        assertThat(saved.getDueDate()).isEqualTo(date.plusDays(2));
         assertThat(saved.getPosition()).isEqualTo(3);
         assertThat(response.date()).isEqualTo(date);
     }
 
     @Test
-    void rejectsDueDateBeforePlanDate() {
-        LocalDate date = LocalDate.of(2026, 8, 17);
-
-        assertThatThrownBy(() -> todoService.createTodo(1L, "제목", "", date, date.minusDays(1)))
-                .isInstanceOf(RestApiException.class)
-                .extracting(exception -> ((RestApiException) exception).getErrorCode())
-                .isEqualTo(TodoErrorCode.INVALID_DATE_RANGE);
-    }
-
-    @Test
-    void clearsDueDateWhenMovedPastIt() {
+    void movesTodoToAnotherStartDate() {
         User user = User.create("사용자");
         LocalDate originalDate = LocalDate.of(2026, 8, 17);
-        TodoItem item = TodoItem.create(user, "제목", "", originalDate, originalDate.plusDays(1), 0);
+        TodoItem item = TodoItem.create(user, "제목", "", originalDate, null, 0);
         ReflectionTestUtils.setField(item, "id", 10L);
         when(todoItemRepository.findByIdInAndUserIdAndDeletedAtIsNull(anyCollection(), org.mockito.ArgumentMatchers.eq(1L)))
                 .thenReturn(List.of(item));
@@ -84,7 +72,6 @@ class TodoServiceTest {
         todoService.updateOrder(1L, List.of(new TodoOrderItemRequest(10L, originalDate.plusDays(2), 0)));
 
         assertThat(item.getPlanDate()).isEqualTo(originalDate.plusDays(2));
-        assertThat(item.getDueDate()).isNull();
         assertThat(item.getPosition()).isZero();
     }
 

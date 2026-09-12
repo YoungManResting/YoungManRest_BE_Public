@@ -23,6 +23,7 @@ import com.rest.server.domain.todo.dto.request.TodoOrderRequest;
 import com.rest.server.domain.todo.dto.request.TodoUpdateRequest;
 import com.rest.server.domain.todo.dto.response.TodoItemResponse;
 import com.rest.server.domain.todo.dto.response.TodoListResponse;
+import com.rest.server.domain.todo.dto.response.TodoPageResponse;
 import com.rest.server.domain.todo.exception.TodoErrorCode;
 import com.rest.server.domain.todo.service.TodoService;
 import com.rest.server.global.exception.RestApiException;
@@ -42,6 +43,16 @@ public class TodoController {
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return todoService.getTodos(requireUserId(principal), date);
+    }
+
+    @GetMapping("/api/todos/history")
+    public TodoPageResponse getTodoHistory(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "all") String dateStatus) {
+        return todoService.getTodoHistory(
+                requireUserId(principal), Math.max(page, 0), Math.min(Math.max(size, 1), 100), dateStatus);
     }
 
     @PostMapping("/api/todos")

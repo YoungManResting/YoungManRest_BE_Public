@@ -5,14 +5,17 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
 
 import com.rest.server.domain.todo.dto.request.TodoOrderItemRequest;
 import com.rest.server.domain.todo.dto.response.TodoItemResponse;
 import com.rest.server.domain.todo.dto.response.TodoListResponse;
+import com.rest.server.domain.todo.dto.response.TodoPageResponse;
 import com.rest.server.domain.todo.entity.TodoItem;
 import com.rest.server.domain.todo.exception.TodoErrorCode;
 import com.rest.server.domain.todo.repository.TodoItemRepository;
@@ -45,10 +48,10 @@ public class TodoService {
             String description,
             LocalDate date,
             LocalDate dueDate) {
-        validateDateRange(date, dueDate);
+        validateDueDate(date, dueDate);
         User user = userRepository.findByIdAndDeletedAtIsNull(userId)
                 .orElseThrow(() -> new RestApiException(UserErrorCode.NOT_FOUND_USER));
-        int position = todoItemRepository.findMaxPosition(userId, date) + 1;
+        int position = findMaxPosition(userId, date) + 1;
         TodoItem item = todoItemRepository.save(TodoItem.create(
                 user,
                 title.trim(),
@@ -67,11 +70,11 @@ public class TodoService {
             String description,
             LocalDate date,
             LocalDate dueDate) {
-        validateDateRange(date, dueDate);
+        validateDueDate(date, dueDate);
         TodoItem item = getOwnedTodo(userId, todoId);
-        int position = item.getPlanDate().equals(date)
+        int position = Objects.equals(item.getPlanDate(), date)
                 ? item.getPosition()
-                : todoItemRepository.findMaxPosition(userId, date) + 1;
+                : findMaxPosition(userId, date) + 1;
         item.update(title.trim(), description.trim(), date, dueDate, position);
         return TodoItemResponse.from(item);
     }
@@ -112,9 +115,30 @@ public class TodoService {
                 .orElseThrow(() -> new RestApiException(TodoErrorCode.NOT_FOUND));
     }
 
-    private void validateDateRange(LocalDate date, LocalDate dueDate) {
-        if (dueDate != null && dueDate.isBefore(date)) {
+    @Transactional(readOnly = true)
+    public TodoPageResponse getTodoHistory(Long userId, int page, int size, String dateStatus) {
+        var pageable = PageRequest.of(page, size);
+        var todoPage = switch (dateStatus) {
+            case "scheduled" -> todoItemRepository.findScheduledTodoHistory(userId, pageable);
+            case "undated" -> todoItemRepository.findUndatedTodoHistory(userId, pageable);
+            default -> todoItemRepository.findTodoHistory(userId, pageable);
+        };
+        var responsePage = todoPage
+                .map(TodoItemResponse::from);
+        return TodoPageResponse.from(responsePage);
+    }
+
+    private void validateDueDate(LocalDate date, LocalDate dueDate) {
+        if ((date != null && dueDate == null)
+                || (dueDate != null && (date == null || dueDate.isBefore(date)))) {
             throw new RestApiException(TodoErrorCode.INVALID_DATE_RANGE);
         }
     }
+
+    private int findMaxPosition(Long userId, LocalDate date) {
+        return date == null
+                ? todoItemRepository.findMaxUndatedPosition(userId)
+                : todoItemRepository.findMaxPosition(userId, date);
+    }
+
 }

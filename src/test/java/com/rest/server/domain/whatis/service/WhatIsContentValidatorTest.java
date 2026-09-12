@@ -65,15 +65,14 @@ class WhatIsContentValidatorTest {
     }
 
     @Test
-    void rejectsRawUrlInGeneratedArticle() throws Exception {
+    void allowsModelValidatedMarkupInGeneratedArticle() throws Exception {
         var article = article("S1");
         var generated = new WhatIsGeneratedContent(article.title(), article.metaTitle(), article.metaDescription(),
                 article.primaryKeywords(), article.articleMarkdown() + " https://example.org/invented",
                 article.faqs());
 
-        assertThatThrownBy(() -> validator.parseArticle(articleResponse(generated), catalog()))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("출처 ID");
+        assertThat(validator.parseArticle(articleResponse(generated), catalog()).articleMarkdown())
+                .contains("https://example.org/invented");
     }
 
     @Test

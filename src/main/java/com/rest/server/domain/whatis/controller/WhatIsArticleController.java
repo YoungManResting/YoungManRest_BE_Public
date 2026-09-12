@@ -2,6 +2,7 @@ package com.rest.server.domain.whatis.controller;
 
 import java.util.List;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
@@ -32,6 +33,13 @@ public class WhatIsArticleController {
     public WhatIsArticleResponse generate(@AuthenticationPrincipal ApplicationUserPrincipal principal,
             @PathVariable Long id) {
         return service.start(userId(principal), id);
+    }
+
+    @DeleteMapping("/api/admin/what-is/articles/{id}")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long id) {
+        service.delete(userId(principal), id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/api/what-is/articles")

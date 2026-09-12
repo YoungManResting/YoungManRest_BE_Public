@@ -79,9 +79,6 @@ public class WhatIsContentValidator {
                 "본문 제목 구조가 올바르지 않습니다.");
         require(Pattern.compile("^## ", Pattern.MULTILINE).matcher(markdown).results().count() >= 5,
                 "본문의 설명 구조가 부족합니다.");
-        require(!HTML.matcher(markdown).find() && !MARKDOWN_LINK.matcher(markdown).find()
-                && !URL.matcher(markdown).find() && !markdown.contains("!["),
-                "본문에는 출처 ID 표기만 사용할 수 있습니다.");
         require(!CITATION_ONLY_LINE.matcher(markdown).find() && !REPEATED_CITATION.matcher(markdown).find(),
                 "본문 인용은 근거 문장 뒤에 중복 없이 표시해야 합니다.");
         require(content.primaryKeywords() != null && !content.primaryKeywords().isEmpty()

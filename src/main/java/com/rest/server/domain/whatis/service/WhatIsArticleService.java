@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class WhatIsArticleService {
     private final WhatIsArticleRepository repository;
     private final AdminAccessService adminAccess;
+    private final WhatIsTranslationService translations;
 
     @Transactional(readOnly = true)
     public List<WhatIsArticleResponse> adminList(Long userId) {
@@ -45,6 +46,12 @@ public class WhatIsArticleService {
         }
         article.startGeneration();
         return WhatIsArticleResponse.from(article, false);
+    }
+
+    @Transactional
+    public void delete(Long userId, Long id) {
+        adminAccess.requireAdmin(userId);
+        locked(id).delete();
     }
 
     @Transactional(readOnly = true)
@@ -93,8 +100,12 @@ public class WhatIsArticleService {
         String slug = content.title().strip().replaceAll("[^\\p{L}\\p{N}]+", "-")
                 .replaceAll("^-+|-+$", "");
         if (slug.isBlank()) throw new IllegalArgumentException("제목에서 주소를 생성할 수 없습니다.");
-        if (repository.existsBySlug(slug)) slug += "-" + article.getId();
+        if (repository.existsBySlug(slug)
+                || com.rest.server.domain.whatis.entity.WhatIsTranslationLocale.isReservedSlug(slug)) {
+            slug += "-" + article.getId();
+        }
         article.publish(content, slug);
+        translations.scheduleEnglish(article.getId());
     }
 
     private boolean matches(WhatIsArticle article, Generation generation) {

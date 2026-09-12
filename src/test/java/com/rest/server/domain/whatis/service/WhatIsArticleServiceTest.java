@@ -13,13 +13,15 @@ import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.whatis.dto.response.WhatIsContent;
 import com.rest.server.domain.whatis.entity.WhatIsStatus;
 import com.rest.server.domain.whatis.repository.WhatIsArticleRepository;
+import com.rest.server.domain.whatis.repository.WhatIsArticleTranslationRepository;
 import com.rest.server.global.exception.RestApiException;
 import com.rest.server.global.support.DataJpaSupport;
 
-@Import({WhatIsArticleService.class, AdminAccessService.class})
+@Import({WhatIsArticleService.class, WhatIsTranslationService.class, AdminAccessService.class})
 class WhatIsArticleServiceTest extends DataJpaSupport {
     @Autowired WhatIsArticleService service;
     @Autowired WhatIsArticleRepository repository;
+    @Autowired WhatIsArticleTranslationRepository translations;
     private Long adminId;
 
     @BeforeEach
@@ -56,6 +58,8 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
         assertThat(published.faqs()).hasSize(1);
         assertThat(published.sources()).hasSize(1);
         assertThat(published.publishedAt()).isNotNull();
+        var english = translations.findByArticleIdAndLocaleAndDeletedAtIsNull(row.id(), "en").orElseThrow();
+        assertThat(english.getRequestedSourceVersion()).isEqualTo(1);
     }
 
     @Test
@@ -71,12 +75,32 @@ class WhatIsArticleServiceTest extends DataJpaSupport {
     }
 
     @Test
+    void softDeletesArticleAndRemovesItFromAdminAndPublicLists() {
+        var row = service.create(adminId, "삭제할 토픽");
+        service.start(adminId, row.id());
+        var generation = service.pendingGenerations().stream()
+                .filter(item -> item.id().equals(row.id())).findFirst().orElseThrow();
+        service.publish(generation, content());
+
+        service.delete(adminId, row.id());
+        em.flush();
+        em.clear();
+
+        assertThat(repository.findById(row.id()).orElseThrow().isDeleted()).isTrue();
+        assertThat(service.adminList(adminId)).noneMatch(item -> item.id().equals(row.id()));
+        assertThat(service.published()).noneMatch(item -> item.id().equals(row.id()));
+        assertThatThrownBy(() -> service.detail("AI-역량검사는-무엇을-평가하나요"))
+                .isInstanceOf(RestApiException.class);
+    }
+
+    @Test
     void rejectsNonAdminRegistrationAndGeneration() {
         var user = User.create("what-is-reader");
         em.persist(user);
         em.flush();
         assertThatThrownBy(() -> service.create(user.getId(), "토픽")).isInstanceOf(RestApiException.class);
         assertThatThrownBy(() -> service.start(user.getId(), 1L)).isInstanceOf(RestApiException.class);
+        assertThatThrownBy(() -> service.delete(user.getId(), 1L)).isInstanceOf(RestApiException.class);
     }
 
     @Test

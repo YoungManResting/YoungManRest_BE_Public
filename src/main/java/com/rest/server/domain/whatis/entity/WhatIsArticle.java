@@ -54,6 +54,8 @@ public class WhatIsArticle extends BaseEntity {
     private Long createdByUserId;
     private Instant generationStartedAt;
     private Instant publishedAt;
+    @Column(nullable = false)
+    private int contentVersion;
 
     public static WhatIsArticle create(String topic, Long userId) {
         WhatIsArticle article = new WhatIsArticle();
@@ -101,6 +103,7 @@ public class WhatIsArticle extends BaseEntity {
         sources = List.copyOf(content.references());
         this.slug = slug;
         publishedAt = Instant.now();
+        contentVersion++;
         status = WhatIsStatus.PUBLISHED;
         errorMessage = null;
     }

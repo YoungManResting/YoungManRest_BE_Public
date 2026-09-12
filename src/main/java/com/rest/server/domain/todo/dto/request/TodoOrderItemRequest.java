@@ -7,6 +7,6 @@ import jakarta.validation.constraints.NotNull;
 
 public record TodoOrderItemRequest(
         @NotNull Long todoId,
-        @NotNull LocalDate date,
+        LocalDate date,
         @NotNull @Min(0) Integer position) {
 }

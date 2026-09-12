@@ -9,6 +9,6 @@ import jakarta.validation.constraints.Size;
 public record TodoUpdateRequest(
         @NotBlank @Size(max = 120) String title,
         @NotNull @Size(max = 1000) String description,
-        @NotNull LocalDate date,
+        LocalDate date,
         LocalDate dueDate) {
 }

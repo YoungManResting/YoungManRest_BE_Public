@@ -39,7 +39,7 @@ public class TodoItem extends BaseEntity {
     @Column(name = "description", nullable = false, length = 1000)
     private String description;
 
-    @Column(name = "plan_date")
+    @Column(name = "plan_date", nullable = false)
     private LocalDate planDate;
 
     @Column(name = "due_date")

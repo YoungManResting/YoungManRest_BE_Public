@@ -19,11 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.rest.server.domain.auth.security.ApplicationUserPrincipal;
 import com.rest.server.domain.todo.dto.request.TodoCompletionRequest;
 import com.rest.server.domain.todo.dto.request.TodoCreateRequest;
+import com.rest.server.domain.todo.dto.request.TodoGoalCreateRequest;
 import com.rest.server.domain.todo.dto.request.TodoOrderRequest;
 import com.rest.server.domain.todo.dto.request.TodoUpdateRequest;
 import com.rest.server.domain.todo.dto.response.TodoItemResponse;
 import com.rest.server.domain.todo.dto.response.TodoListResponse;
 import com.rest.server.domain.todo.dto.response.TodoPageResponse;
+import com.rest.server.domain.todo.dto.response.TodoGoalListResponse;
+import com.rest.server.domain.todo.dto.response.TodoGoalResponse;
 import com.rest.server.domain.todo.exception.TodoErrorCode;
 import com.rest.server.domain.todo.service.TodoService;
 import com.rest.server.global.exception.RestApiException;
@@ -45,14 +48,18 @@ public class TodoController {
         return todoService.getTodos(requireUserId(principal), date);
     }
 
+    @GetMapping("/api/todo-goals")
+    public TodoGoalListResponse getGoals(@AuthenticationPrincipal ApplicationUserPrincipal principal) {
+        return todoService.getGoals(requireUserId(principal));
+    }
+
     @GetMapping("/api/todos/history")
     public TodoPageResponse getTodoHistory(
             @AuthenticationPrincipal ApplicationUserPrincipal principal,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "all") String dateStatus) {
+            @RequestParam(defaultValue = "10") int size) {
         return todoService.getTodoHistory(
-                requireUserId(principal), Math.max(page, 0), Math.min(Math.max(size, 1), 100), dateStatus);
+                requireUserId(principal), Math.max(page, 0), Math.min(Math.max(size, 1), 100));
     }
 
     @PostMapping("/api/todos")
@@ -65,6 +72,15 @@ public class TodoController {
                 request.description(),
                 request.date(),
                 request.dueDate());
+        return ResponseEntity.status(201).body(response);
+    }
+
+    @PostMapping("/api/todo-goals")
+    public ResponseEntity<TodoGoalResponse> createGoal(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @RequestBody @Valid TodoGoalCreateRequest request) {
+        TodoGoalResponse response = todoService.createGoal(
+                requireUserId(principal), request.title(), request.description());
         return ResponseEntity.status(201).body(response);
     }
 
@@ -88,6 +104,14 @@ public class TodoController {
             @PathVariable Long todoId,
             @RequestBody @Valid TodoCompletionRequest request) {
         return todoService.updateCompletion(requireUserId(principal), todoId, request.completed());
+    }
+
+    @PatchMapping("/api/todo-goals/{goalId}/completion")
+    public TodoGoalResponse updateGoalCompletion(
+            @AuthenticationPrincipal ApplicationUserPrincipal principal,
+            @PathVariable Long goalId,
+            @RequestBody @Valid TodoCompletionRequest request) {
+        return todoService.updateGoalCompletion(requireUserId(principal), goalId, request.completed());
     }
 
     @DeleteMapping("/api/todos/{todoId}")

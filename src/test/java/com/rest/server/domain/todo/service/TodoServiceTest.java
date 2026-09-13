@@ -21,7 +21,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.rest.server.domain.todo.dto.request.TodoOrderItemRequest;
 import com.rest.server.domain.todo.entity.TodoItem;
+import com.rest.server.domain.todo.entity.TodoGoal;
 import com.rest.server.domain.todo.exception.TodoErrorCode;
+import com.rest.server.domain.todo.repository.TodoGoalRepository;
 import com.rest.server.domain.todo.repository.TodoItemRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.repository.UserRepository;
@@ -35,6 +37,9 @@ class TodoServiceTest {
 
     @Mock
     private TodoItemRepository todoItemRepository;
+
+    @Mock
+    private TodoGoalRepository todoGoalRepository;
 
     @InjectMocks
     private TodoService todoService;
@@ -58,6 +63,14 @@ class TodoServiceTest {
         assertThat(saved.getDueDate()).isEqualTo(date.plusDays(2));
         assertThat(saved.getPosition()).isEqualTo(3);
         assertThat(response.date()).isEqualTo(date);
+    }
+
+    @Test
+    void rejectsTodoWithoutStartDate() {
+        assertThatThrownBy(() -> todoService.createTodo(1L, "제목", "설명", null, null))
+                .isInstanceOf(RestApiException.class)
+                .extracting(exception -> ((RestApiException) exception).getErrorCode())
+                .isEqualTo(TodoErrorCode.INVALID_DATE_RANGE);
     }
 
     @Test
@@ -86,5 +99,33 @@ class TodoServiceTest {
                 .isInstanceOf(RestApiException.class)
                 .extracting(exception -> ((RestApiException) exception).getErrorCode())
                 .isEqualTo(TodoErrorCode.INVALID_ORDER);
+    }
+
+    @Test
+    void createsGoalWithoutDates() {
+        User user = User.create("사용자");
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(user));
+        when(todoGoalRepository.save(any(TodoGoal.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = todoService.createGoal(1L, "  목표 제목  ", "  목표 본문  ");
+
+        ArgumentCaptor<TodoGoal> captor = ArgumentCaptor.forClass(TodoGoal.class);
+        verify(todoGoalRepository).save(captor.capture());
+        assertThat(captor.getValue().getTitle()).isEqualTo("목표 제목");
+        assertThat(captor.getValue().getDescription()).isEqualTo("목표 본문");
+        assertThat(response.completed()).isFalse();
+    }
+
+    @Test
+    void changesGoalCompletion() {
+        User user = User.create("사용자");
+        TodoGoal goal = TodoGoal.create(user, "목표", "본문");
+        ReflectionTestUtils.setField(goal, "id", 20L);
+        when(todoGoalRepository.findByIdAndUserIdAndDeletedAtIsNull(20L, 1L)).thenReturn(Optional.of(goal));
+
+        var response = todoService.updateGoalCompletion(1L, 20L, true);
+
+        assertThat(goal.isCompleted()).isTrue();
+        assertThat(response.completed()).isTrue();
     }
 }

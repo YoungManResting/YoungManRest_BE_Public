@@ -51,14 +51,7 @@ public class TodoItem extends BaseEntity {
     @Column(name = "position", nullable = false)
     private int position;
 
-    private TodoItem(
-            User user,
-            String title,
-            String description,
-            LocalDate planDate,
-            LocalDate dueDate,
-            int position) {
-        validateDates(planDate, dueDate);
+    private TodoItem(User user, String title, String description, LocalDate planDate, LocalDate dueDate, int position) {
         this.user = user;
         this.title = title;
         this.description = description;
@@ -68,17 +61,11 @@ public class TodoItem extends BaseEntity {
     }
 
     public static TodoItem create(
-            User user,
-            String title,
-            String description,
-            LocalDate planDate,
-            LocalDate dueDate,
-            int position) {
+            User user, String title, String description, LocalDate planDate, LocalDate dueDate, int position) {
         return new TodoItem(user, title, description, planDate, dueDate, position);
     }
 
     public void update(String title, String description, LocalDate planDate, LocalDate dueDate, int position) {
-        validateDates(planDate, dueDate);
         this.title = title;
         this.description = description;
         this.planDate = planDate;
@@ -93,14 +80,5 @@ public class TodoItem extends BaseEntity {
     public void moveTo(LocalDate planDate, int position) {
         this.planDate = planDate;
         this.position = position;
-        if (dueDate != null && dueDate.isBefore(planDate)) {
-            dueDate = null;
-        }
-    }
-
-    private static void validateDates(LocalDate planDate, LocalDate dueDate) {
-        if (dueDate != null && dueDate.isBefore(planDate)) {
-            throw new IllegalArgumentException("마감일은 할 일 날짜보다 빠를 수 없습니다.");
-        }
     }
 }

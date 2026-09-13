@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
 import com.rest.server.domain.todo.entity.TodoItem;
@@ -14,6 +16,17 @@ import com.rest.server.domain.todo.entity.TodoItem;
 public interface TodoItemRepository extends JpaRepository<TodoItem, Long> {
 
     List<TodoItem> findByUserIdAndDeletedAtIsNullOrderByPlanDateAscPositionAscIdAsc(Long userId);
+
+    @Query("""
+            select todo
+            from TodoItem todo
+            where todo.user.id = :userId
+              and todo.deletedAt is null
+            order by todo.planDate desc,
+              todo.position asc,
+              todo.id desc
+            """)
+    Page<TodoItem> findTodoHistory(@Param("userId") Long userId, Pageable pageable);
 
     List<TodoItem> findByUserIdAndPlanDateAndDeletedAtIsNullOrderByPositionAscIdAsc(
             Long userId,

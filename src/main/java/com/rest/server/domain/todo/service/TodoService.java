@@ -16,9 +16,13 @@ import com.rest.server.domain.todo.dto.request.TodoOrderItemRequest;
 import com.rest.server.domain.todo.dto.response.TodoItemResponse;
 import com.rest.server.domain.todo.dto.response.TodoListResponse;
 import com.rest.server.domain.todo.dto.response.TodoPageResponse;
+import com.rest.server.domain.todo.dto.response.TodoGoalListResponse;
+import com.rest.server.domain.todo.dto.response.TodoGoalResponse;
+import com.rest.server.domain.todo.entity.TodoGoal;
 import com.rest.server.domain.todo.entity.TodoItem;
 import com.rest.server.domain.todo.exception.TodoErrorCode;
 import com.rest.server.domain.todo.repository.TodoItemRepository;
+import com.rest.server.domain.todo.repository.TodoGoalRepository;
 import com.rest.server.domain.user.entity.User;
 import com.rest.server.domain.user.exception.UserErrorCode;
 import com.rest.server.domain.user.repository.UserRepository;
@@ -32,6 +36,7 @@ public class TodoService {
 
     private final UserRepository userRepository;
     private final TodoItemRepository todoItemRepository;
+    private final TodoGoalRepository todoGoalRepository;
 
     @Transactional(readOnly = true)
     public TodoListResponse getTodos(Long userId, LocalDate date) {
@@ -39,6 +44,15 @@ public class TodoService {
                 ? todoItemRepository.findByUserIdAndDeletedAtIsNullOrderByPlanDateAscPositionAscIdAsc(userId)
                 : todoItemRepository.findByUserIdAndPlanDateAndDeletedAtIsNullOrderByPositionAscIdAsc(userId, date);
         return new TodoListResponse(items.stream().map(TodoItemResponse::from).toList());
+    }
+
+    @Transactional(readOnly = true)
+    public TodoGoalListResponse getGoals(Long userId) {
+        return new TodoGoalListResponse(todoGoalRepository
+                .findByUserIdAndDeletedAtIsNullOrderByCompletedAscCreatedAtDescIdDesc(userId)
+                .stream()
+                .map(TodoGoalResponse::from)
+                .toList());
     }
 
     @Transactional
@@ -63,6 +77,14 @@ public class TodoService {
     }
 
     @Transactional
+    public TodoGoalResponse createGoal(Long userId, String title, String description) {
+        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+                .orElseThrow(() -> new RestApiException(UserErrorCode.NOT_FOUND_USER));
+        TodoGoal goal = todoGoalRepository.save(TodoGoal.create(user, title.trim(), description.trim()));
+        return TodoGoalResponse.from(goal);
+    }
+
+    @Transactional
     public TodoItemResponse updateTodo(
             Long userId,
             Long todoId,
@@ -84,6 +106,14 @@ public class TodoService {
         TodoItem item = getOwnedTodo(userId, todoId);
         item.setCompleted(completed);
         return TodoItemResponse.from(item);
+    }
+
+    @Transactional
+    public TodoGoalResponse updateGoalCompletion(Long userId, Long goalId, boolean completed) {
+        TodoGoal goal = todoGoalRepository.findByIdAndUserIdAndDeletedAtIsNull(goalId, userId)
+                .orElseThrow(() -> new RestApiException(TodoErrorCode.GOAL_NOT_FOUND));
+        goal.setCompleted(completed);
+        return TodoGoalResponse.from(goal);
     }
 
     @Transactional
@@ -116,29 +146,22 @@ public class TodoService {
     }
 
     @Transactional(readOnly = true)
-    public TodoPageResponse getTodoHistory(Long userId, int page, int size, String dateStatus) {
+    public TodoPageResponse getTodoHistory(Long userId, int page, int size) {
         var pageable = PageRequest.of(page, size);
-        var todoPage = switch (dateStatus) {
-            case "scheduled" -> todoItemRepository.findScheduledTodoHistory(userId, pageable);
-            case "undated" -> todoItemRepository.findUndatedTodoHistory(userId, pageable);
-            default -> todoItemRepository.findTodoHistory(userId, pageable);
-        };
+        var todoPage = todoItemRepository.findTodoHistory(userId, pageable);
         var responsePage = todoPage
                 .map(TodoItemResponse::from);
         return TodoPageResponse.from(responsePage);
     }
 
     private void validateDueDate(LocalDate date, LocalDate dueDate) {
-        if ((date != null && dueDate == null)
-                || (dueDate != null && (date == null || dueDate.isBefore(date)))) {
+        if (date == null || (dueDate != null && dueDate.isBefore(date))) {
             throw new RestApiException(TodoErrorCode.INVALID_DATE_RANGE);
         }
     }
 
     private int findMaxPosition(Long userId, LocalDate date) {
-        return date == null
-                ? todoItemRepository.findMaxUndatedPosition(userId)
-                : todoItemRepository.findMaxPosition(userId, date);
+        return todoItemRepository.findMaxPosition(userId, date);
     }
 
 }

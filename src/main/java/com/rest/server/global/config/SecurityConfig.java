@@ -68,7 +68,8 @@ public class SecurityConfig {
                                 "/api/study-groups/public")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/ai-competency/chat/messages",
-                                "/api/ai-competency/games/*/clear-events").permitAll()
+                                "/api/ai-competency/games/*/clear-events",
+                                "/api/vibe-coach/messages").permitAll()
                         .requestMatchers(
                                 "/api/auth/csrf",
                                 "/api/users/me",

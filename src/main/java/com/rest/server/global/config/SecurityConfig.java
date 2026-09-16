@@ -64,6 +64,8 @@ public class SecurityConfig {
                                 "/api/what-is/locales",
                                 "/api/what-is/locales/*/articles",
                                 "/api/what-is/locales/*/articles/*",
+                                "/api/vibe-coach/audiences/*/problems",
+                                "/api/vibe-coach/audiences/*/problems/*",
                                 "/api/ai-competency/community",
                                 "/api/study-groups/public")
                         .permitAll()

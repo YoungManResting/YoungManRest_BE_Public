@@ -1,7 +1,7 @@
 package com.rest.server.domain.vibecoach.dto.response;
 
 public record VibeCoachMessageResponse(
-        String conversationId,
+        java.util.UUID conversationId,
         String answer,
         String evaluation,
         int score) {

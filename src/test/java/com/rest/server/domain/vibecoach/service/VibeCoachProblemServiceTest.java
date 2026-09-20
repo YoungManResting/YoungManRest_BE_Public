@@ -34,6 +34,16 @@ class VibeCoachProblemServiceTest extends DataJpaSupport {
     }
 
     @Test
+    void listsSchoolProblemsInDisplayOrder() {
+        VibeCoachProblemListResponse response = service.problems("초-중-고등학생");
+
+        assertThat(response.audienceName()).isEqualTo("초·중·고등학생");
+        assertThat(response.problems()).hasSize(50);
+        assertThat(response.problems()).extracting(problem -> problem.displayOrder())
+                .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 50).boxed().toList());
+    }
+
+    @Test
     void returnsProblemContentByAudienceAndId() {
         VibeCoachProblemResponse response = service.problem("대학생", 1L);
 

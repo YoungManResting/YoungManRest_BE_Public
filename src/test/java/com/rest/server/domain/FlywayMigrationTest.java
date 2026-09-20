@@ -37,4 +37,12 @@ class FlywayMigrationTest extends DataJpaSupport {
 
         assertThat(articleCount.intValue()).isEqualTo(3);
     }
+
+    @Test
+    void createsAudienceGroupsWithoutPrivateExerciseData() {
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM vibe_coach_audience", Integer.class))
+                .isEqualTo(4);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM vibe_coach_problem", Integer.class))
+                .isZero();
+    }
 }

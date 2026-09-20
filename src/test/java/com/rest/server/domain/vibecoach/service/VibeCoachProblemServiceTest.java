@@ -17,6 +17,13 @@ class VibeCoachProblemServiceTest extends DataJpaSupport {
     VibeCoachProblemService service;
 
     @Test
+    void listsActiveAudiencesInDisplayOrder() {
+        assertThat(service.audiences())
+                .extracting(audience -> audience.name())
+                .containsExactly("초·중·고등학생", "대학생", "직장인", "시니어");
+    }
+
+    @Test
     void listsUniversityProblemsInDisplayOrder() {
         VibeCoachProblemListResponse response = service.problems("대학생");
 

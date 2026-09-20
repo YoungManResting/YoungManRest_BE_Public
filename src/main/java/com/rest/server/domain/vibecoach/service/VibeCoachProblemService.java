@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rest.server.domain.vibecoach.dto.response.VibeCoachProblemListResponse;
 import com.rest.server.domain.vibecoach.dto.response.VibeCoachProblemResponse;
 import com.rest.server.domain.vibecoach.dto.response.VibeCoachProblemSummaryResponse;
+import com.rest.server.domain.vibecoach.dto.response.VibeCoachAudienceResponse;
 import com.rest.server.domain.vibecoach.entity.VibeCoachAudience;
 import com.rest.server.domain.vibecoach.entity.VibeCoachProblem;
 import com.rest.server.domain.vibecoach.exception.VibeCoachErrorCode;
@@ -23,6 +24,14 @@ public class VibeCoachProblemService {
 
     private final VibeCoachAudienceRepository audienceRepository;
     private final VibeCoachProblemRepository problemRepository;
+
+    @Transactional(readOnly = true)
+    public List<VibeCoachAudienceResponse> audiences() {
+        return audienceRepository.findAllByActiveTrueAndDeletedAtIsNullOrderByDisplayOrderAsc()
+                .stream()
+                .map(VibeCoachAudienceResponse::from)
+                .toList();
+    }
 
     @Transactional(readOnly = true)
     public VibeCoachProblemListResponse problems(String audienceSlug) {

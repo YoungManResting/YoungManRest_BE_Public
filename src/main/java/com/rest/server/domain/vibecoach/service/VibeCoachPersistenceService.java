@@ -29,11 +29,11 @@ public class VibeCoachPersistenceService {
     private final VibeCoachSubmissionRepository submissionRepository;
 
     @Transactional(readOnly = true)
-    public ConversationContext conversation(UUID conversationId, Long userId, Long problemId) {
+    public String openAiConversationId(UUID conversationId, Long userId, Long problemId) {
         VibeCoachConversation conversation = conversationRepository.findContext(conversationId)
                 .orElseThrow(() -> new RestApiException(VibeCoachErrorCode.CONVERSATION_NOT_FOUND));
         validate(conversation, userId, problemId);
-        return new ConversationContext(conversation.getOpenAiConversationId());
+        return conversation.getOpenAiConversationId();
     }
 
     @Transactional
@@ -78,8 +78,5 @@ public class VibeCoachPersistenceService {
         if (!Objects.equals(conversation.getProblem().getId(), problemId)) {
             throw new RestApiException(VibeCoachErrorCode.CONVERSATION_PROBLEM_MISMATCH);
         }
-    }
-
-    public record ConversationContext(String openAiConversationId) {
     }
 }

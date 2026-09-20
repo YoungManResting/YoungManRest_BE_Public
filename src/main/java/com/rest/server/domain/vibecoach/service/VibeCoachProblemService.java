@@ -38,11 +38,7 @@ public class VibeCoachProblemService {
         VibeCoachAudience audience = audienceRepository.findBySlugAndActiveTrueAndDeletedAtIsNull(audienceSlug)
                 .orElseThrow(() -> new RestApiException(VibeCoachErrorCode.PROBLEM_NOT_FOUND));
         List<VibeCoachProblemSummaryResponse> problems = problemRepository
-                .findAllByAudienceSlugAndAudienceActiveTrueAndActiveTrueAndDeletedAtIsNullOrderByDisplayOrderAsc(
-                        audienceSlug)
-                .stream()
-                .map(VibeCoachProblemSummaryResponse::from)
-                .toList();
+                .findSummariesByAudienceId(audience.getId());
         return new VibeCoachProblemListResponse(audience.getName(), audience.getSlug(), problems);
     }
 

@@ -25,8 +25,8 @@ public class VibeCoachService {
         boolean firstTurn = request.conversationId() == null;
         String openAiConversationId = firstTurn
                 ? null
-                : persistenceService.conversation(
-                        request.conversationId(), userId, request.problemId()).openAiConversationId();
+                : persistenceService.openAiConversationId(
+                        request.conversationId(), userId, request.problemId());
         OpenAiVibeCoachClient.Reply reply = openAiClient.complete(openAiConversationId, task, request.message());
         UUID conversationId;
         if (firstTurn) {

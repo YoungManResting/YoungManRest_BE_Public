@@ -44,6 +44,19 @@ class VibeCoachProblemServiceTest extends DataJpaSupport {
     }
 
     @Test
+    void excludesInactiveAndDeletedProblemsFromSummaries() {
+        em.createNativeQuery("update vibe_coach_problem set active = false where problem_id = 1")
+                .executeUpdate();
+        em.createNativeQuery("update vibe_coach_problem set deleted_at = current_timestamp where problem_id = 2")
+                .executeUpdate();
+        em.clear();
+
+        assertThat(service.problems("대학생").problems())
+                .extracting(problem -> problem.id())
+                .containsExactlyElementsOf(java.util.stream.LongStream.rangeClosed(3, 50).boxed().toList());
+    }
+
+    @Test
     void returnsProblemContentByAudienceAndId() {
         VibeCoachProblemResponse response = service.problem("대학생", 1L);
 

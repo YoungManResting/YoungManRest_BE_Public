@@ -52,4 +52,24 @@ class VibeCoachProblemServiceTest extends DataJpaSupport {
         assertThat(response.rubric().size()).isEqualTo(4);
         assertThat(response.thumbnailUrl()).isNull();
     }
+
+    @Test
+    void listsNewAudiencesAndReturnsEveryExerciseWithItsOwnContent() {
+        for (String audience : java.util.List.of("직장인", "시니어")) {
+            VibeCoachProblemListResponse response = service.problems(audience);
+            assertThat(response.problems()).hasSize(25);
+            assertThat(response.problems()).extracting(problem -> problem.displayOrder())
+                    .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 25).boxed().toList());
+            for (var summary : response.problems()) {
+                VibeCoachProblemResponse problem = service.problem(audience, summary.id());
+                assertThat(problem.audienceName()).isEqualTo(audience);
+                assertThat(problem.scenario()).isNotBlank();
+                assertThat(problem.exemplarPrompt()).isNotBlank();
+                assertThat(problem.exemplarResponse()).isNotBlank();
+                assertThat(problem.rubric().size()).isEqualTo(4);
+                assertThat(service.task(summary.id()).evaluationGuidelines()
+                        .path("normalizedScoring").path("maximumScorePerQuestion").asInt()).isEqualTo(100);
+            }
+        }
+    }
 }

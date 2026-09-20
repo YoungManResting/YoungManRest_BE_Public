@@ -64,11 +64,15 @@ public class SecurityConfig {
                                 "/api/what-is/locales",
                                 "/api/what-is/locales/*/articles",
                                 "/api/what-is/locales/*/articles/*",
+                                "/api/vibe-coach/audiences",
+                                "/api/vibe-coach/audiences/*/problems",
+                                "/api/vibe-coach/audiences/*/problems/*",
                                 "/api/ai-competency/community",
                                 "/api/study-groups/public")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/ai-competency/chat/messages",
-                                "/api/ai-competency/games/*/clear-events").permitAll()
+                                "/api/ai-competency/games/*/clear-events",
+                                "/api/vibe-coach/messages").permitAll()
                         .requestMatchers(
                                 "/api/auth/csrf",
                                 "/api/users/me",

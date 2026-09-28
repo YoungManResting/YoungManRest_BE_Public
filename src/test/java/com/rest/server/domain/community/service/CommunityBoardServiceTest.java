@@ -18,21 +18,21 @@ class CommunityBoardServiceTest {
     void returnsActiveBoardsInDisplayOrder() {
         CommunityBoardRepository repository = mock(CommunityBoardRepository.class);
         CommunityBoard itBoard = mock(CommunityBoard.class);
-        CommunityBoard teamBoard = mock(CommunityBoard.class);
+        CommunityBoard feedbackBoard = mock(CommunityBoard.class);
         when(itBoard.getId()).thenReturn(1L);
         when(itBoard.getSlug()).thenReturn("it");
         when(itBoard.getName()).thenReturn("IT 이슈");
-        when(teamBoard.getId()).thenReturn(2L);
-        when(teamBoard.getSlug()).thenReturn("team");
-        when(teamBoard.getName()).thenReturn("팀 찾기");
+        when(feedbackBoard.getId()).thenReturn(3L);
+        when(feedbackBoard.getSlug()).thenReturn("feedback");
+        when(feedbackBoard.getName()).thenReturn("피드백");
         when(repository.findByDeletedAtIsNullOrderByDisplayOrderAsc())
-                .thenReturn(List.of(itBoard, teamBoard));
+                .thenReturn(List.of(itBoard, feedbackBoard));
 
         var response = new CommunityBoardService(repository).getBoards();
 
         assertThat(response.boards())
                 .extracting(board -> board.slug(), board -> board.name())
-                .containsExactly(tuple("it", "IT 이슈"), tuple("team", "팀 찾기"));
+                .containsExactly(tuple("it", "IT 이슈"), tuple("feedback", "피드백"));
     }
 
 }

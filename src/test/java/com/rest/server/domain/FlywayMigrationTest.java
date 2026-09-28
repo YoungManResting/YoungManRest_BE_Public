@@ -20,6 +20,16 @@ class FlywayMigrationTest extends DataJpaSupport {
     }
 
     @Test
+    void removesEmptyTeamCommunityBoard() {
+        @SuppressWarnings("unchecked")
+        java.util.List<String> slugs = em.createNativeQuery("""
+                SELECT slug FROM community_board ORDER BY display_order
+                """).getResultList();
+
+        assertThat(slugs).contains("it").doesNotContain("team");
+    }
+
+    @Test
     void seedsInitialPublishedWhatIsArticles() {
         Number articleCount = (Number) em.createNativeQuery("""
                 SELECT COUNT(*)

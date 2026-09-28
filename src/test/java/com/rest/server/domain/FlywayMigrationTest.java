@@ -20,7 +20,7 @@ class FlywayMigrationTest extends DataJpaSupport {
     }
 
     @Test
-    void removesEmptyTeamCommunityBoard() {
+    void removesTeamCommunityBoard() {
         @SuppressWarnings("unchecked")
         java.util.List<String> slugs = em.createNativeQuery("""
                 SELECT slug FROM community_board ORDER BY display_order

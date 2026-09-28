@@ -2,9 +2,14 @@ package com.rest.server.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import javax.sql.DataSource;
+
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import com.rest.server.global.support.DataJpaSupport;
 
@@ -13,10 +18,68 @@ class FlywayMigrationTest extends DataJpaSupport {
     @Autowired
     Flyway flyway;
 
+    @Autowired
+    DataSource dataSource;
+
+    @Autowired
+    JdbcTemplate jdbcTemplate;
+
     @Test
     void appliesAllMigrations() {
         assertThat(flyway.info().current()).isNotNull();
         assertThat(flyway.info().pending()).isEmpty();
+    }
+
+    @Test
+    void removesTeamCommunityBoard() {
+        @SuppressWarnings("unchecked")
+        java.util.List<String> slugs = em.createNativeQuery("""
+                SELECT slug FROM community_board ORDER BY display_order
+                """).getResultList();
+
+        assertThat(slugs).contains("it").doesNotContain("team");
+    }
+
+    @Test
+    void removesTeamPostsCommentsAndAttachments() {
+        Long userId = jdbcTemplate.queryForObject(
+                "INSERT INTO users DEFAULT VALUES RETURNING user_id", Long.class);
+        Long boardId = jdbcTemplate.queryForObject("""
+                INSERT INTO community_board (slug, name, display_order)
+                VALUES ('team', '팀 찾기', 2)
+                RETURNING community_board_id
+                """, Long.class);
+        Long postId = jdbcTemplate.queryForObject("""
+                INSERT INTO community_post (community_board_id, author_id, title, content)
+                VALUES (?, ?, '팀 모집', '{}'::jsonb)
+                RETURNING community_post_id
+                """, Long.class, boardId, userId);
+        Long commentId = jdbcTemplate.queryForObject("""
+                INSERT INTO community_comment (community_post_id, author_id, content)
+                VALUES (?, ?, '댓글')
+                RETURNING community_comment_id
+                """, Long.class, postId, userId);
+        jdbcTemplate.update("""
+                INSERT INTO community_comment (community_post_id, author_id, content, parent_comment_id)
+                VALUES (?, ?, '답글', ?)
+                """, postId, userId, commentId);
+        jdbcTemplate.update("""
+                INSERT INTO community_attachment (community_post_id, uploader_id, object_key, content_type, file_size)
+                VALUES (?, ?, 'team-removal-test', 'image/png', 1)
+                """, postId, userId);
+
+        new ResourceDatabasePopulator(
+                new ClassPathResource("db/migration/V71__remove_team_community_board.sql"))
+                .execute(dataSource);
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM community_board WHERE slug = 'team'", Long.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM community_post WHERE community_post_id = ?", Long.class, postId)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM community_comment WHERE community_post_id = ?", Long.class, postId)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM community_attachment WHERE community_post_id = ?", Long.class, postId)).isZero();
     }
 
     @Test

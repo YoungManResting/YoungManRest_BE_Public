@@ -74,6 +74,10 @@ dependencies {
 }
 
 tasks.named('test') {
+	// Keep test contexts independent of production credentials.
+	['JUDGE_INTERNAL_TOKEN', 'COLLABORATION_TOKEN_SECRET', 'COLLABORATION_INTERNAL_SECRET'].each { key ->
+		environment key, UUID.randomUUID().toString()
+	}
 	systemProperty 'runLiveCrawler', System.getProperty('runLiveCrawler', 'false')
 	systemProperty 'runLiveImport', System.getProperty('runLiveImport', 'false')
 	useJUnitPlatform()

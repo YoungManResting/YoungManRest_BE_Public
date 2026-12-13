@@ -96,14 +96,14 @@ app:
     private-key-base64: ${APPLE_PRIVATE_KEY_BASE64:}
   judge:
     base-url: ${JUDGE_BASE_URL:http://127.0.0.1:8090}
-    token: ${JUDGE_INTERNAL_TOKEN:local-judge-token}
+    token: ${JUDGE_INTERNAL_TOKEN}
     client-key-store-base64: ${JUDGE_CLIENT_KEY_STORE_BASE64:}
     client-key-store-password: ${JUDGE_CLIENT_KEY_STORE_PASSWORD:}
   collaboration:
     internal-origin: ${COLLABORATION_INTERNAL_ORIGIN:http://127.0.0.1:1234}
     websocket-url: ${COLLABORATION_WEBSOCKET_URL:ws://127.0.0.1:1234}
-    token-secret: ${COLLABORATION_TOKEN_SECRET:local-collaboration-token-secret}
-    internal-secret: ${COLLABORATION_INTERNAL_SECRET:local-collaboration-internal-secret}
+    token-secret: ${COLLABORATION_TOKEN_SECRET}
+    internal-secret: ${COLLABORATION_INTERNAL_SECRET}
   upstage:
     base-url: https://api.upstage.ai/v1
     api-key: ${UPSTAGE_API_KEY:}

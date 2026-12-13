@@ -1,4 +1,10 @@
-# YoungManRest BE
+# 쉬었음닷컴 · 백엔드
+
+Java 21과 Spring Boot 기반의 스터디 및 커뮤니티 API입니다.
+
+로컬 실행 전 `JUDGE_INTERNAL_TOKEN`, `COLLABORATION_TOKEN_SECRET`, `COLLABORATION_INTERNAL_SECRET`에 각각 별도의 임의 값을 설정하세요. 연동하는 로컬 채점 서버와 협업 서버에도 대응하는 값을 설정합니다.
+
+공개본은 새 로컬 데이터베이스에서 사용하세요. 운영 배포 설정과 바이브 코치의 문제·채점 데이터는 제외했습니다. 기존 운영 DB에 이 마이그레이션을 적용하지 마세요.
 
 ## Git Convention
 

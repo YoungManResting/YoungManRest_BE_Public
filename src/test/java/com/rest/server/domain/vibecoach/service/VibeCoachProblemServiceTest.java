@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.jdbc.Sql;
 
 import com.rest.server.domain.vibecoach.dto.response.VibeCoachProblemListResponse;
 import com.rest.server.domain.vibecoach.dto.response.VibeCoachProblemResponse;
 import com.rest.server.global.support.DataJpaSupport;
 
 @Import(VibeCoachProblemService.class)
+@Sql("/fixtures/vibe-coach.sql")
 class VibeCoachProblemServiceTest extends DataJpaSupport {
 
     @Autowired
@@ -60,7 +62,7 @@ class VibeCoachProblemServiceTest extends DataJpaSupport {
     void returnsProblemContentByAudienceAndId() {
         VibeCoachProblemResponse response = service.problem("대학생", 1L);
 
-        assertThat(response.slug()).isEqualTo("과제-마감과-약속을-함께-지키는-시간표");
+        assertThat(response.slug()).isEqualTo("example-1");
         assertThat(response.constraints().size()).isEqualTo(8);
         assertThat(response.rubric().size()).isEqualTo(4);
         assertThat(response.thumbnailUrl()).isNull();
